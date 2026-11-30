@@ -210,3 +210,18 @@ dialog#viewer::backdrop{background:rgba(10,24,15,.75)}
 .recent-head h3{font-size:2rem}
 .recent-head a{font-weight:600}
 a.proj{text-decoration:none}
+
+/* about / who's behind it */
+.about .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(40px,6vw,96px);align-items:start}
+.about-why p:not(.lead){color:var(--muted);margin-top:16px;max-width:34em}
+.people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,32px)}
+.person{margin:0}
+.photo{position:relative;aspect-ratio:4/5;border-radius:var(--r-panel);overflow:hidden;background:var(--field);display:grid;place-items:center}
+.photo span{font-family:"Barlow Condensed";font-weight:700;font-size:4rem;color:var(--prairie);letter-spacing:.04em}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.person h3{margin-top:20px;font-size:1.7rem}
+.person .role{font-weight:600;color:var(--prairie-2);margin-top:4px}
+.person p:not(.role){color:var(--muted);margin-top:10px;font-size:1rem}
+mark.todo{background:#fff3b0;color:var(--ink);padding:0 3px;border-radius:3px}
+@media (max-width:900px){ .about .wrap{grid-template-columns:1fr} }
+@media (max-width:520px){ .people{grid-template-columns:1fr} .photo{aspect-ratio:1/1} }
