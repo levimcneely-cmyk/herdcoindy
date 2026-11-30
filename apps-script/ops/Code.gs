@@ -786,10 +786,11 @@ function agreementOutline_() {
     ['p', 'Anything not listed above is outside this Agreement. New requests are handled under section 7 (Changes).'],
 
     ['h', '2. How we work'],
-    ['b', 'Consult: we confirm how Client’s group runs, what the project must do, and what “done” means.'],
-    ['b', 'Deploy: Herd Co Indy LLC sets up the project on Client’s own accounts with Client’s name, colors, content and domain.'],
-    ['b', 'Test and validate: we walk through it together on real phones and computers and fix what’s off.'],
-    ['b', 'Handoff: Client receives a simple guide, admin access and full ownership of the accounts.'],
+    ['b', 'Consult: a free 15-minute call to confirm the need.'],
+    ['b', 'Discovery: a 1-hour session to scope what the project must do and what “done” means. The scope in section 1 and the fee in section 4 come from it.'],
+    ['b', 'First look: Herd Co Indy LLC presents the initial build, set up on Client’s own accounts with Client’s name, colors, content and domain.'],
+    ['b', 'One round of edits: Client gives one consolidated list of changes, and Herd Co Indy LLC makes them.'],
+    ['b', 'Final presentation and handoff: Herd Co Indy LLC presents the finished project with a recorded virtual walkthrough, a simple guide, admin access and full ownership of the accounts.'],
     ['p', 'Client will name one point of contact, provide content, logos and account access, and give feedback within 5 business days of a request. Delays in these items move the timeline by the same amount.'],
 
     ['h', '3. Timeline'],
@@ -809,7 +810,7 @@ function agreementOutline_() {
     ['p', 'Once Client has paid in full, Client owns the project built for it, including its content, data and design. Herd Co Indy LLC keeps ownership of its general tools, templates, code patterns and know-how that it uses across clients, and gives Client a permanent, royalty-free license to use them as part of the project. Open-source and third-party components stay under their own licenses.'],
 
     ['h', '7. Changes'],
-    ['p', 'Requests beyond the scope in section 1 will be quoted in writing (email is fine) before any work starts. Herd Co Indy LLC will not bill for extra work Client has not approved.'],
+    ['p', 'Requests beyond the scope in section 1 will be quoted in writing (email is fine) before any work starts. Herd Co Indy LLC will not bill for extra work Client has not approved. Edits after handoff are billed at $100 per hour unless covered by the fix period or a care plan; Client’s staff can also make content updates themselves through the project’s admin page.'],
 
     ['h', '8. Support after handoff'],
     ['b', 'Fix period: for 30 days after handoff, Herd Co Indy LLC will fix defects in what it built at no charge. This does not cover new features, changes made by others, or outages of third-party services.'],
@@ -817,7 +818,7 @@ function agreementOutline_() {
     ['p', 'Care plan:  ☐ Client adds the care plan     ☐ Client declines'],
 
     ['h', '9. AI features'],
-    ['p', 'If the project includes AI agents or automation, Client understands that AI output can be wrong. A person on Client’s side should review anything important before it is sent or relied on. Usage fees charged by AI providers are paid by Client.'],
+    ['p', 'If the project includes AI assistants or automation, Client understands that AI output can be wrong. A person on Client’s side should review anything important before it is sent or relied on. Usage fees charged by AI providers are paid by Client.'],
 
     ['h', '10. Confidentiality and data'],
     ['p', 'Each party will keep the other’s non-public information private and use it only for this project. Herd Co Indy LLC will access Client’s data only to build and support the project, will never sell it, and will delete any copies it holds when Client asks.'],
@@ -876,7 +877,7 @@ function createContractTemplate_() {
       var t = b.appendParagraph(text.toUpperCase());
       brandText_(t, { font: 'Barlow Condensed', size: 22, bold: true, color: '#163823' });
       t.setSpacingAfter(4);
-      brandText_(b.appendParagraph('Herd Co Indy LLC · Websites, apps, and AI agents for small teams stretched thin.'), { size: 10, color: '#5B665F' }).setSpacingAfter(14);
+      brandText_(b.appendParagraph('Herd Co Indy LLC · Websites, apps, and AI assistants for small teams stretched thin.'), { size: 10, color: '#5B665F' }).setSpacingAfter(14);
     } else if (kind === 'h') {
       var h = b.appendParagraph(text.toUpperCase());
       brandText_(h, { font: 'Barlow Condensed', size: 13, bold: true, color: '#163823' });
@@ -894,7 +895,7 @@ function createContractTemplate_() {
         ['Provider', 'Client'],
         ['Herd Co Indy LLC', '{{org}}'],
         ['Name: Levi McNeely', 'Name: {{contactName}}'],
-        ['Title: Owner', 'Title:'],
+        ['Title: Manager', 'Title:'],
         ['Signature:\n\n', 'Signature:\n\n'],
         ['Date:', 'Date:']
       ]);
