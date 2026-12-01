@@ -242,8 +242,7 @@ mark.todo{background:#fff3b0;color:var(--ink);padding:0 3px;border-radius:3px}
 .about .wrap{display:block}
 .about .head{margin-bottom:48px}
 .people{max-width:860px;margin:0 auto;row-gap:0}
-.person{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
-.person .bio{margin:0 auto 48px !important;font-size:1.05rem !important;max-width:30em;align-self:start}
+.story{text-align:center;color:var(--muted);font-size:1.12rem;max-width:44em;margin:0 auto 48px}
 .born{margin-top:40px}
 @media (max-width:520px){ .person{margin-bottom:48px} }
 .faq .wrap{grid-template-columns:1fr;justify-items:center}
