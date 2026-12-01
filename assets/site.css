@@ -222,6 +222,7 @@ a.proj{text-decoration:none}
 .person h3{margin-top:26px;font-size:1.7rem}
 .person .role{font-weight:600;color:var(--prairie-2);margin-top:4px}
 .person p:not(.role){color:var(--muted);margin:12px auto 0;font-size:1rem;max-width:30em}
+.born{grid-column:1/-1;text-align:center;font-family:"Barlow Condensed";font-weight:700;text-transform:uppercase;font-size:clamp(1.6rem,2.6vw,2.1rem);line-height:1;color:var(--field);padding-top:28px;border-top:1px solid var(--line)}
 mark.todo{background:#fff3b0;color:var(--ink);padding:0 3px;border-radius:3px}
 @media (max-width:900px){ .about .wrap{grid-template-columns:1fr} }
 @media (max-width:520px){ .people{grid-template-columns:1fr;gap:48px} }
