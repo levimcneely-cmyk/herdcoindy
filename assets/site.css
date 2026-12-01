@@ -260,3 +260,8 @@ mark.todo{background:#fff3b0;color:var(--ink);padding:0 3px;border-radius:3px}
 footer .wrap{justify-content:center;text-align:center}
 footer a{white-space:nowrap}
 @media (max-width:520px){ .reach{grid-template-columns:1fr;gap:16px} }
+
+@media (min-width:761px){
+  .svc{align-items:center}
+  .svc h3,.svc p,.svc p.from{padding-top:0}
+}
