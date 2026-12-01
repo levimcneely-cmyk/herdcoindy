@@ -262,7 +262,7 @@ function publicLead_(req) {
   return withLock_(function () {
     var proj = saveProject_({
       stage: 'lead', name: cut(req.group, 160) || name, contactName: name, email: email,
-      service: cut(req.need, 60), source: 'Website form', firstContact: today_(),
+      service: cut(req.need, 60), source: req.source ? 'Website form (' + cut(req.source, 120) + ')' : 'Website form', firstContact: today_(),
       nextStep: 'Reply and book 30-min consult', nextDate: today_()
     });
     addLog_(proj.id, 'lead', 'Website consult request:\n' + cut(req.message, 4000));
