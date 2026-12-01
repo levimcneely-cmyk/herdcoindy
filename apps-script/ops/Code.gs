@@ -1,11 +1,11 @@
 /**
- * Herd Co. Operations — backend for herdcoindy.com/admin
+ * Herd Co Operations — backend for herdcoindy.com/admin
  *
- * Lives in a PRIVATE Google Sheet in the Herd Co. Google account.
+ * Lives in a PRIVATE Google Sheet in the Herd Co Google account.
  * The public site never holds data; every call is checked against the password here.
  *
  * Setup (once):
- *   1. Create a Google Sheet "Herd Co. Operations" -> Extensions -> Apps Script -> paste this file.
+ *   1. Create a Google Sheet "Herd Co Operations" -> Extensions -> Apps Script -> paste this file.
  *   2. Run setup()  (creates tabs + a private Drive folder for contracts; approve permissions).
  *   3. Reload the Sheet -> menu "Herd Ops" -> "Set password…"
  *   4. Deploy -> New deployment -> Web app -> Execute as: Me, Who has access: Anyone -> copy the /exec URL
@@ -93,7 +93,7 @@ function contractsFolder_() {
   var p = PropertiesService.getScriptProperties();
   var id = p.getProperty('FOLDER_ID');
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
-  var f = DriveApp.createFolder('Herd Co. Operations — Contracts & Files (private)');
+  var f = DriveApp.createFolder('Herd Co Operations — Contracts & Files (private)');
   p.setProperty('FOLDER_ID', f.getId());
   p.deleteProperty('FOLDER_URL');
   return f;
@@ -491,7 +491,7 @@ function saveSettings_(s) {
   if ('contractTemplateId' in s) {
     var id = String(s.contractTemplateId || '').trim();
     var m = id.match(/\/d\/([A-Za-z0-9_-]{20,})/); if (m) id = m[1];
-    if (id) { try { DocumentApp.openById(id); } catch (e) { throw new Error('Could not open that Google Doc. Paste the Doc link from the Herd Co. account.'); } }
+    if (id) { try { DocumentApp.openById(id); } catch (e) { throw new Error('Could not open that Google Doc. Paste the Doc link from the Herd Co account.'); } }
     p.setProperty('CONTRACT_TEMPLATE_ID', id);
   }
   return getSettings_();
@@ -599,7 +599,7 @@ function healthCheck() {
       var html = '<div style="font-family:Arial,sans-serif;font-size:14px">' +
         (newlyDown.length ? '<h3 style="color:#a33a2a">Down</h3><ul>' + newlyDown.map(function (r) { return '<li><b>' + h_(r.name) + '</b> (' + r.kind + ')<br><a href="' + h_(r.url) + '">' + h_(r.url) + '</a><br>' + h_(r.detail) + '</li>'; }).join('') + '</ul>' : '') +
         (recovered.length ? '<h3 style="color:#163823">Back up</h3><ul>' + recovered.map(function (r) { return '<li>' + h_(r.name) + ' (' + r.kind + ')</li>'; }).join('') + '</ul>' : '') +
-        '<p><a href="' + ADMIN_URL + '">Open Herd Co. Operations</a></p></div>';
+        '<p><a href="' + ADMIN_URL + '">Open Herd Co Operations</a></p></div>';
       MailApp.sendEmail({ to: to, subject: 'Herd Ops: ' + (newlyDown.length ? newlyDown.length + ' down' : '') + (newlyDown.length && recovered.length ? ', ' : '') + (recovered.length ? recovered.length + ' back up' : ''), htmlBody: html });
     }
   }
@@ -708,7 +708,7 @@ function weeklyDigest() {
     sec('Balances due', d.unpaid, function (i) { return '<b>' + h_(i.p.name) + '</b> — ' + money_(i.bal); });
   if (!body) body = '<p>Nothing due this week. Clear runway.</p>';
   MailApp.sendEmail({
-    to: to, subject: 'Herd Co. week ahead — ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d'),
+    to: to, subject: 'Herd Co week ahead — ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d'),
     htmlBody: '<div style="font-family:Arial,sans-serif;font-size:14px;color:#1b211d;max-width:620px">' + body +
       '<p style="margin-top:22px"><a href="' + ADMIN_URL + '" style="background:#163823;color:#fff;padding:9px 16px;border-radius:999px;text-decoration:none">Open Operations</a></p></div>'
   });
@@ -954,7 +954,7 @@ function sendContract_(req) {
   var pdf = file.getAs('application/pdf').setName(pdfName);
   var subject = String(req.subject || ('Herd Co Indy LLC agreement — ' + (pr.name || ''))).slice(0, 200);
   var body = String(req.body || '').slice(0, 10000);
-  var opts = { attachments: [pdf], name: 'Levi McNeely · The Herd Co.', replyTo: 'levi@herdcoindy.com' };
+  var opts = { attachments: [pdf], name: 'Levi McNeely · The Herd Co', replyTo: 'levi@herdcoindy.com' };
   if (cc.length) opts.cc = cc.join(',');
   if (req.bccMe) opts.bcc = ownerEmail_();
   GmailApp.sendEmail(to.join(','), subject, body, opts);

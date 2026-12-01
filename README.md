@@ -1,4 +1,4 @@
-# The Herd Co.
+# The Herd Co
 
 Sites, apps, and AI agents for small teams stretched thin. Static site served by GitHub Pages from `main`.
 

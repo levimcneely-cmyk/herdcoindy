@@ -1,15 +1,15 @@
-# Herd Co. Operations — backend for `/admin`
+# Herd Co Operations — backend for `/admin`
 
 `herdcoindy.com/admin` is a static page. It holds **no data**. Everything lives in a private
-Google Sheet owned by the Herd Co. Google account. This Apps Script checks the password on every call.
+Google Sheet owned by the Herd Co Google account. This Apps Script checks the password on every call.
 
 ## One-time setup (~10 min)
 
-1. Signed in as **levi@herdcoindy.com**, create a Google Sheet named **Herd Co. Operations**.
+1. Signed in as **levi@herdcoindy.com**, create a Google Sheet named **Herd Co Operations**.
 2. **Extensions → Apps Script**. Delete the starter code, paste in `Code.gs` from this folder, and save.
 3. Select `setup` in the function dropdown and click **Run**. Approve the permissions (Sheets + Drive).
    This creates the `Projects`, `Log` and `Files` tabs, plus a private Drive folder:
-   *Herd Co. Operations — Contracts & Files (private)*.
+   *Herd Co Operations — Contracts & Files (private)*.
 4. Reload the Sheet and pick **Herd Ops → Set password…**. Use 10+ characters. It's stored only as a salted hash.
 5. In Apps Script, go to **Deploy → New deployment → Web app**. Set *Execute as*: **Me**, and *Who has access*: **Anyone**.
    Deploy, then copy the `/exec` URL.

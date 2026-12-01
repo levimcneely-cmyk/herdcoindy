@@ -1,4 +1,4 @@
-/* The Herd Co. — analytics, ad conversion tracking, and lead source capture.
+/* The Herd Co — analytics, ad conversion tracking, and lead source capture.
    Paste IDs below once the accounts exist. While an ID is blank, nothing for it loads. */
 window.HERD_TRACKING = {
   ga4: '',               // Google Analytics 4 measurement ID, e.g. 'G-XXXXXXXXXX'
