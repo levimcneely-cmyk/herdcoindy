@@ -373,6 +373,7 @@
       <button data-view="sites">Sites</button>
       <button data-view="all">All projects</button>
       <button data-view="pricing">Pricing</button>
+      <button data-view="costs">Costs</button>
       <span class="scope" id="scope"><button data-scope="client">Clients</button><button data-scope="all">Everything</button></span>
     </nav>
   </header>
@@ -454,7 +455,7 @@ var SITE_KIT_TEMPLATE = [
 
 /* ================= state ================= */
 var S = { projects:[], log:[], files:[], payments:[], health:[], settings:{}, sheetUrl:'', folderUrl:'', view:'dash', q:'', sort:{k:'updated',dir:-1}, stageFilter:'open', scope:'client',
-  offerings:[], pricing:{rate:100, roundTo:50, process:[]}, kindFilter:'active', psort:{k:'sort',dir:1} };
+  offerings:[], pricing:{rate:100, roundTo:50, process:[]}, kindFilter:'active', psort:{k:'sort',dir:1}, costs:[], costFilter:'active' };
 try{ localStorage.removeItem('herdOpsScope'); }catch(e){} // always open on Clients
 var D = null; // drawer state {id, draft, tab, dirty}
 
@@ -515,7 +516,7 @@ function clearToken(){ try{ localStorage.removeItem(TOKEN_KEY); sessionStorage.r
 var CACHE_KEY='herdOpsCache';
 function cacheStore(){ try{ return localStorage.getItem(TOKEN_KEY)?localStorage:sessionStorage; }catch(e){ return null; } }
 function readCache(){ try{ var st=cacheStore(), raw=st&&st.getItem(CACHE_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
-function saveCache(){ try{ var st=cacheStore(); if(!st||!getToken()) return; st.setItem(CACHE_KEY, JSON.stringify({projects:S.projects,log:S.log,files:S.files,payments:S.payments,health:S.health,settings:S.settings,sheetUrl:S.sheetUrl,folderUrl:S.folderUrl,offerings:S.offerings,pricing:S.pricing})); }catch(e){} }
+function saveCache(){ try{ var st=cacheStore(); if(!st||!getToken()) return; st.setItem(CACHE_KEY, JSON.stringify({projects:S.projects,log:S.log,files:S.files,payments:S.payments,health:S.health,settings:S.settings,sheetUrl:S.sheetUrl,folderUrl:S.folderUrl,offerings:S.offerings,pricing:S.pricing,costs:S.costs})); }catch(e){} }
 function clearCache(){ try{ localStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY); }catch(e){} }
 function api(action, data){
   var body = Object.assign({action:action, token:getToken()}, data||{});
@@ -552,7 +553,7 @@ $('#loginForm').onsubmit=function(e){
 function applyData(j){
   S.projects=j.projects||[]; S.log=j.log||[]; S.files=j.files||[]; S.payments=j.payments||[]; S.health=j.health||[]; S.settings=j.settings||{};
   S.sheetUrl=j.sheetUrl||''; S.folderUrl=j.folderUrl||'';
-  S.offerings=j.offerings||[]; if(j.pricing) S.pricing=j.pricing;
+  S.offerings=j.offerings||[]; if(j.pricing) S.pricing=j.pricing; if(j.costs) S.costs=j.costs;
   $('#sheetLink').href=S.sheetUrl||'#'; $('#folderLink').href=S.folderUrl||'#';
 }
 function boot(){
@@ -599,13 +600,16 @@ function render(keepFocus){
   if(v==='sites') html=ms+renderSites();
   if(v==='all') html=ms+renderAll();
   if(v==='pricing') html=ms+renderPricing();
+  if(v==='costs') html=ms+renderCosts();
   var focused = document.activeElement && document.activeElement.id==='q2';
   $('#main').innerHTML=html;
   var q2=$('#q2'); if(q2){ q2.oninput=function(){ S.q=this.value; $('#q').value=this.value; if(S.view==='dash'&&S.q){ S.view='all'; $$('#tabs button').forEach(function(x){ x.classList.toggle('on',x.dataset.view==='all'); }); } render(true); }; if(focused&&keepFocus){ q2.focus(); q2.setSelectionRange(q2.value.length,q2.value.length); } }
   $$('[data-open]').forEach(function(el){ el.onclick=function(){ openProject(el.dataset.open); }; });
+  $$('#main [data-cost]').forEach(function(el){ el.onclick=function(){ openCost(el.dataset.cost); }; });
   $$('.mscope button').forEach(function(b){ b.onclick=function(){ S.scope=b.dataset.scope; paintScope(); render(); }; });
   if(v==='board') wireBoard();
   if(v==='pricing') wirePricing();
+  if(v==='costs') wireCosts();
   if(v==='all'){
     $$('th[data-sort]').forEach(function(th){ th.onclick=function(){ var k=th.dataset.sort; S.sort = S.sort.k===k?{k:k,dir:-S.sort.dir}:{k:k,dir:1}; render(); }; });
     var sf=$('#stageFilter'); if(sf) sf.onchange=function(){ S.stageFilter=this.value; render(); };
@@ -642,6 +646,11 @@ function renderDash(){
     if((p.stage==='live'||p.stage==='contract'||isWonDone(p)) && num(p.value) && p.deliveredDate && paidFor(p)<num(p.value)) att.push({p:p, sort:600, flag:'<span class="flag amber">Balance due</span>', txt:money(num(p.value)-paidFor(p))+' outstanding'});
   });
   att.sort(function(a,b){ return a.sort-b.sort; });
+  var ca=costAttention().sort(function(a,b){ return a.sort-b.sort; });
+  var weMo=S.costs.filter(function(c){ return costActive(c)&&costOurs(c); }).reduce(function(t,c){ return t+costMonthly(c); },0);
+  var costHtml='<div class="card" style="margin-bottom:18px"><h3 style="display:flex;justify-content:space-between;align-items:center">Costs <button class="btn ghost sm" id="goCosts">'+cmoney(weMo)+'/mo ›</button></h3>'+
+    (ca.length?'<ul class="list">'+ca.slice(0,8).map(function(a){ return '<li data-cost="'+esc(a.cost.id)+'"><span>'+a.flag+'</span><span><span class="nm">'+esc(a.cost.name)+'</span> <span class="muted small">— '+esc(a.txt)+'</span></span></li>'; }).join('')+'</ul>'
+      :'<p class="empty" style="color:var(--green)">'+(S.costs.length?'Nothing renewing in the next 2 weeks, and every client cost is covered.':'No costs tracked yet. Add them on the Costs tab.')+'</p>')+'</div>';
   var attHtml='<div class="card"><h3>Needs attention</h3>'+(att.length?'<ul class="list">'+att.slice(0,16).map(function(a){ return '<li data-open="'+esc(a.p.id)+'"><span>'+a.flag+'</span><span><span class="nm">'+esc(title(a.p))+'</span> <span class="muted small">— '+esc(a.txt)+'</span></span></li>'; }).join('')+'</ul>':'<p class="empty">All clear. Nothing due in the next few days.</p>')+'</div>';
 
   // site health (always across everything you run)
@@ -677,9 +686,10 @@ function renderDash(){
     $$('[data-stage-jump]').forEach(function(el){ el.onclick=function(){ S.view='all'; S.stageFilter=el.dataset.stageJump; $$('#tabs button').forEach(function(x){ x.classList.toggle('on',x.dataset.view==='all'); }); render(); }; });
     var rc=$('#runChecks'); if(rc) rc.onclick=runChecks;
     var gs=$('#goSettings'); if(gs) gs.onclick=openSettings;
+    var gc=$('#goCosts'); if(gc) gc.onclick=function(){ S.view='costs'; $$('#tabs button').forEach(function(x){ x.classList.toggle('on',x.dataset.view==='costs'); }); render(); window.scrollTo(0,0); };
   },0);
 
-  return kpis+'<div class="cols2"><div>'+attHtml+dueHtml+srcHtml+'</div><div>'+hHtml+recHtml+stageRow+'</div></div>';
+  return kpis+'<div class="cols2"><div>'+attHtml+dueHtml+srcHtml+'</div><div>'+hHtml+costHtml+recHtml+stageRow+'</div></div>';
 }
 function runChecks(){
   var b=$('#runChecks'); if(b){ b.disabled=true; b.textContent='Checking…'; }
@@ -897,6 +907,7 @@ function tabBody(){
       '<label class="f span2">Note<input type="text" id="payNote" placeholder="Deposit, final, monthly…"></label></div>'+
       '<div style="margin-top:12px"><button class="btn sm" id="payAdd">Log payment</button></div>'+
       (pays.length?'<ul class="paylist">'+pays.map(function(x){ return '<li><span class="amt">'+money(x.amount)+'</span><span>'+fmtDate(x.date)+'<div class="muted small">'+esc([x.method,x.invoice?'Invoice '+x.invoice:'',x.note].filter(Boolean).join(' · '))+'</div></span><button class="linkbtn" data-delpay="'+esc(x.id)+'">remove</button></li>'; }).join('')+'</ul>':'<p class="empty">No payments logged yet.</p>')+'</div>'+
+      projectCostsHtml(p)+
       '<div class="section"><h3>Dates</h3><div class="grid">'+
       F('firstContact','First contact','date')+F('consultDate','Consult','date')+
       F('contractDate','Contract executed','date')+F('deliveryDue','Delivery date (per contract)','date',{hint: p.deliveryDue && !p.deliveredDate ? (d<0? Math.abs(d)+' days past due' : rel(p.deliveryDue)) : ''})+
@@ -1043,6 +1054,8 @@ function wireTab(){
     ph.addEventListener('input',function(e){ if(e.inputType&&e.inputType.indexOf('delete')===0) return; var f=fmtPhone(ph.value); if(f!==ph.value){ ph.value=f; D.draft.phone=f; } });
     ph.addEventListener('blur',function(){ var f=fmtPhone(ph.value); if(f!==ph.value){ ph.value=f; D.draft.phone=f; setDirty(true); } }); }
   wireChecklist();
+  $$('#dbody [data-cost]').forEach(function(el){ el.onclick=function(){ openCost(el.dataset.cost); }; });
+  var pca=$('#projCostAdd'); if(pca) pca.onclick=function(){ openCost(null,{scope:'client', projectId:D.id}); };
   var pa=$('#payAdd'); if(pa) pa.onclick=function(){
     var amt=$('#payAmt').value; if(!(num(amt)>0)){ $('#payAmt').focus(); toast('Enter an amount',true); return; }
     pa.disabled=true;
@@ -1357,6 +1370,175 @@ function openProcess(){
     var b=this; b.disabled=true; b.textContent='Saving…';
     api('savePricing',{pricing:{rate:num($('#pr_rate').value), roundTo:num($('#pr_round').value), process:clean}}).then(function(j){ S.pricing=j.pricing; closeModal(); render(); toast('Rate & process saved'); })
       .catch(function(e){ b.disabled=false; b.textContent='Save'; if(e.message!=='signed out') $('#mErr').textContent=e.message; });
+  };
+}
+
+/* ================= costs ================= */
+var COST_CYCLES={monthly:1, quarterly:3, annual:12, biennial:24, 'one-time':0};
+var CYCLE_LABEL={monthly:'/mo', quarterly:'/qtr', annual:'/yr', biennial:'/2 yrs', 'one-time':' once'};
+var COST_CATS=['Domain','Hosting','Software','Email / SMS','API / usage','Legal / filing','Insurance','Banking / fees','Other'];
+var COST_COVER=[
+  {k:'Herd Co', label:'Herd Co pays (absorbed)'},
+  {k:'Rebilled to client', label:'We pay, rebill the client'},
+  {k:'Client monthly fee', label:'Covered by the client’s monthly fee'},
+  {k:'Client pays directly', label:'Client pays on their own account'}];
+function cmoney(v){ var n=Math.round(num(v)*100)/100; return '$'+n.toLocaleString(undefined,{minimumFractionDigits:n%1?2:0, maximumFractionDigits:2}); }
+function costActive(c){ return String(c.status||'active')==='active'; }
+function costById(id){ return S.costs.filter(function(c){ return String(c.id)===String(id); })[0]; }
+function costMonthly(c){ var m=COST_CYCLES[c.cycle]; return m?num(c.amount)/m:0; }
+/** What Herd Co is actually out of pocket for (client-paid costs don't count). */
+function costOurs(c){ return c.coveredBy!=='Client pays directly'; }
+function costsFor(pid){ return S.costs.filter(function(c){ return costActive(c) && String(c.projectId)===String(pid); }); }
+function feeUsed(pid){ return costsFor(pid).filter(function(c){ return c.coveredBy==='Client monthly fee'; }).reduce(function(t,c){ return t+costMonthly(c); },0); }
+/** Returns a sentence when a client cost isn't fully paid for by the client, else ''. */
+function costGap(c){
+  if(c.scope!=='client' || !costActive(c)) return '';
+  var p=byId(c.projectId);
+  if(!c.coveredBy || c.coveredBy==='Herd Co') return 'Herd Co is paying this';
+  if(c.coveredBy==='Rebilled to client' && c.billAmount!=='' && c.billAmount!=null && num(c.billAmount)<num(c.amount)) return 'Rebilled at '+cmoney(c.billAmount)+', costs '+cmoney(c.amount);
+  if(c.coveredBy==='Client monthly fee'){
+    if(!p) return 'Pick the project whose fee covers it';
+    var used=feeUsed(p.id); if(used>num(p.monthly)+0.005) return 'Fee '+cmoney(p.monthly)+'/mo < '+cmoney(used)+'/mo in costs';
+  }
+  return '';
+}
+function costAttention(){
+  var out=[];
+  S.costs.filter(costActive).forEach(function(c){
+    var d=dayDiff(c.nextDue), g=costGap(c), p=byId(c.projectId);
+    if(S.scope==='client' && c.scope!=='client' && !(d!==null && d<=14)) return;
+    if(d!==null && d<=14 && costOurs(c)) out.push({cost:c, sort:d+0.3, flag: d<0?'<span class="flag red">Renewal passed</span>':'<span class="flag amber">Cost due '+rel(c.nextDue)+'</span>', txt:(num(c.amount)?cmoney(c.amount):'Amount not set')+(c.autoRenew==='no'?' · renew it by hand':' · auto-renews')+(p?' · '+title(p):'')});
+    if(g) out.push({cost:c, sort:650, flag:'<span class="flag red">Not covered</span>', txt:g+(p?' · '+title(p):'')});
+  });
+  return out;
+}
+function cycleTxt(c){ return num(c.amount)?cmoney(c.amount)+(CYCLE_LABEL[c.cycle]||''):'<span class="flag amber">Set amount</span>'; }
+function coverBadge(c){
+  if(c.scope!=='client') return '<span class="muted small">Internal</span>';
+  var g=costGap(c);
+  if(g) return '<span class="flag red" title="'+esc(g)+'">Not covered</span>';
+  return '<span class="flag green">'+esc({'Rebilled to client':'Rebilled','Client monthly fee':'In monthly fee','Client pays directly':'Client pays'}[c.coveredBy]||c.coveredBy)+'</span>';
+}
+function costMatches(c){ if(!S.q) return true; var p=byId(c.projectId); return [c.name,c.vendor,c.category,c.notes,p?title(p):''].join(' ').toLowerCase().indexOf(S.q.toLowerCase())>=0; }
+function renderCosts(){
+  var f=S.costFilter, act=S.costs.filter(costActive);
+  var C=S.costs.filter(costMatches).filter(function(c){
+    if(f==='cancelled') return !costActive(c);
+    if(!costActive(c)) return false;
+    if(f==='internal') return c.scope!=='client';
+    if(f==='client') return c.scope==='client';
+    if(f==='gaps') return !!costGap(c) || !num(c.amount);
+    return true;
+  }).sort(function(a,b){ return String(a.nextDue||'9999').localeCompare(String(b.nextDue||'9999')) || String(a.name).localeCompare(String(b.name)); });
+  var ours=act.filter(costOurs);
+  var moAll=ours.reduce(function(t,c){ return t+costMonthly(c); },0);
+  var moInt=ours.filter(function(c){ return c.scope!=='client'; }).reduce(function(t,c){ return t+costMonthly(c); },0);
+  var gaps=act.filter(function(c){ return !!costGap(c); });
+  var gapMo=gaps.reduce(function(t,c){ return t+costMonthly(c); },0);
+  var due30=ours.filter(function(c){ var d=dayDiff(c.nextDue); return d!==null && d<=30; });
+  var noAmt=act.filter(function(c){ return !num(c.amount) && c.coveredBy!=='Client pays directly'; }).length;
+  var recurRev=S.projects.filter(function(p){ return p.stage==='live' && typeOf(p)==='client'; }).reduce(function(t,p){ return t+num(p.monthly); },0);
+  var opts=[['active','All active'],['internal','Internal'],['client','Client'],['gaps','Needs a fix'],['cancelled','Cancelled']].map(function(x){ return '<option value="'+x[0]+'"'+(f===x[0]?' selected':'')+'>'+x[1]+'</option>'; }).join('');
+  var head='<div class="toolbar"><h2>Costs</h2><select id="costFilter" style="width:auto">'+opts+'</select><span class="muted small">'+C.length+' shown</span><span style="flex:1"></span><button class="btn sm" id="newCost">+ Cost</button></div>';
+  var kpis='<div class="kpis">'+
+    kpi('We pay', cmoney(moAll)+'/mo', cmoney(moAll*12)+'/yr · '+cmoney(moInt)+'/mo internal')+
+    kpi('Client recurring revenue', cmoney(recurRev)+'/mo', 'Monthly fees on live client projects')+
+    kpi('Not covered', gaps.length, gaps.length?cmoney(gapMo)+'/mo coming out of Herd Co':'Every client cost is paid for')+
+    kpi('Due in 30 days', due30.length, cmoney(due30.reduce(function(t,c){ return t+num(c.amount); },0))+(noAmt?' · '+noAmt+' missing an amount':''))+'</div>';
+  var body;
+  if(!S.costs.length) body='<div class="card"><p class="empty">No costs yet. If you just updated the backend, redeploy it as a New version, then Refresh data. Or add one with “+ Cost”.</p></div>';
+  else if(!C.length) body='<div class="card"><p class="empty">Nothing in this view.</p></div>';
+  else if(isNarrow()) body=C.map(function(c){ var p=byId(c.projectId), d=dayDiff(c.nextDue);
+    return '<div class="mcard" data-cost="'+esc(c.id)+'"><div class="mrow"><b>'+esc(c.name)+'</b><span class="price">'+cycleTxt(c)+'</span></div>'+
+      '<div class="muted small">'+esc([c.vendor,c.category,p?title(p):''].filter(Boolean).join(' · '))+'</div>'+
+      '<div class="small">'+coverBadge(c)+(c.nextDue?' <span class="muted">· Next '+fmtDate(c.nextDue)+' · '+rel(c.nextDue)+'</span>':'')+'</div></div>'; }).join('');
+  else body='<div class="tablewrap"><table><thead><tr><th>Cost</th><th>For</th><th class="num">Amount</th><th class="num">Per month</th><th>Next due</th><th>Covered</th><th></th></tr></thead><tbody>'+
+    C.map(function(c){ var p=byId(c.projectId), d=dayDiff(c.nextDue);
+      return '<tr data-cost="'+esc(c.id)+'"'+(!costActive(c)?' class="archived"':'')+' style="cursor:pointer"><td><b>'+esc(c.name)+'</b><div class="muted small">'+esc([c.vendor,c.category].filter(Boolean).join(' · '))+'</div></td>'+
+        '<td>'+(p?esc(title(p)):'<span class="muted">Herd Co</span>')+'</td><td class="num">'+cycleTxt(c)+'</td><td class="num">'+(COST_CYCLES[c.cycle]&&num(c.amount)?cmoney(costMonthly(c)):'')+'</td>'+
+        '<td>'+(c.nextDue?'<span'+(d!==null&&d<0?' style="color:var(--red);font-weight:600"':'')+'>'+fmtDate(c.nextDue)+'</span><div class="muted small">'+rel(c.nextDue)+(c.autoRenew==='no'?' · manual':'')+'</div>':'<span class="muted">—</span>')+'</td>'+
+        '<td>'+coverBadge(c)+'</td><td>'+(costActive(c)&&COST_CYCLES[c.cycle]&&c.nextDue?'<button class="btn ghost sm" data-renew="'+esc(c.id)+'" title="Paid it: move the next due date ahead one cycle">Renewed</button>':'')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  // per-client coverage
+  var pids={}; act.filter(function(c){ return c.scope==='client' && c.projectId; }).forEach(function(c){ pids[c.projectId]=1; });
+  var rows=Object.keys(pids).map(function(id){ var p=byId(id); if(!p) return ''; var cs=costsFor(id).filter(costOurs), mo=cs.reduce(function(t,c){ return t+costMonthly(c); },0);
+    var bad=cs.some(function(c){ return !!costGap(c); });
+    return '<li data-open="'+esc(id)+'"><span>'+esc(title(p))+'<div class="muted small">'+cs.length+' cost'+(cs.length===1?'':'s')+' · fee '+cmoney(p.monthly)+'/mo</div></span><span class="num" style="'+(bad?'color:var(--red);font-weight:700':'')+'">'+cmoney(mo)+'/mo</span></li>'; }).join('');
+  var side='<div class="card"><h3>Client coverage</h3>'+(rows?'<ul class="steps">'+rows+'</ul>':'<p class="empty">No client costs yet.</p>')+
+    '<p class="hint">Every client cost should be <b>rebilled</b>, <b>inside their monthly fee</b>, or <b>on their own account</b>. Anything else comes out of Herd Co and shows as Not covered.</p>'+
+    '<p class="hint">Hit <b>Renewed</b> after a charge goes through to roll the date forward. Renewals within 14 days show on the Dashboard and in the Monday digest.</p></div>';
+  return head+kpis+'<div class="pcols"><div>'+body+'</div>'+side+'</div>';
+}
+function wireCosts(){
+  var cf=$('#costFilter'); if(cf) cf.onchange=function(){ S.costFilter=this.value; render(); };
+  $('#newCost').onclick=function(){ openCost(null); };
+  $$('[data-renew]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); renewCost(b.dataset.renew, b); }; });
+}
+function renewCost(id, btn){
+  var c=costById(id); if(!c) return;
+  if(!confirm('Mark '+c.name+' as renewed and move the next due date ahead one cycle?')) return;
+  if(btn) btn.disabled=true;
+  api('renewCost',{id:id}).then(function(j){ replaceCost(j.cost); render(); toast('Next due '+fmtDate(j.cost.nextDue)); })
+    .catch(function(e){ if(btn) btn.disabled=false; if(e.message!=='signed out') toast(e.message,true); });
+}
+function replaceCost(nc){ var i=S.costs.findIndex(function(z){ return String(z.id)===String(nc.id); }); if(i>=0) S.costs[i]=nc; else S.costs.push(nc); }
+function projectCostsHtml(p){
+  var cs=costsFor(p.id);
+  return '<div class="section card"><h3 style="display:flex;justify-content:space-between;align-items:center">Recurring costs <button class="btn ghost sm" id="projCostAdd" type="button">+ Cost</button></h3>'+
+    (cs.length?'<ul class="paylist">'+cs.map(function(c){ return '<li data-cost="'+esc(c.id)+'" style="cursor:pointer"><span class="amt">'+cycleTxt(c)+'</span><span>'+esc(c.name)+'<div class="muted small">'+esc([c.vendor, c.nextDue?'next '+fmtDate(c.nextDue):''].filter(Boolean).join(' · '))+'</div></span>'+coverBadge(c)+'</li>'; }).join('')+'</ul>'+
+      (cs.some(function(c){ return c.coveredBy==='Client monthly fee'; })?'<p class="hint">Monthly fee '+cmoney(p.monthly)+' covers '+cmoney(feeUsed(p.id))+'/mo of these.</p>':'')
+     :'<p class="empty">No domains, hosting or subscriptions tied to this project.</p>')+'</div>';
+}
+function openCost(id, preset){
+  var c=id?costById(id):Object.assign({scope:'internal', cycle:'annual', autoRenew:'yes', status:'active', coveredBy:'Herd Co'}, preset||{});
+  if(!c) return;
+  if(preset&&preset.scope==='client'&&!id) c.coveredBy='Rebilled to client';
+  var projOpts='<option value="">— none (Herd Co itself) —</option>'+S.projects.slice().sort(function(a,b){ return title(a).localeCompare(title(b)); }).map(function(p){ return '<option value="'+esc(p.id)+'"'+(String(c.projectId)===String(p.id)?' selected':'')+'>'+esc(title(p))+'</option>'; }).join('');
+  var sel=function(k,arr){ return arr.map(function(x){ var v=x.k||x, l=x.label||x; return '<option value="'+esc(v)+'"'+(String(c[k]||'')===v?' selected':'')+'>'+esc(l)+'</option>'; }).join(''); };
+  modal('<h2>'+(id?'Edit cost':'New cost')+'</h2><div class="grid">'+
+    '<label class="f span2">What is it<input type="text" id="co_name" value="'+esc(c.name||'')+'" placeholder="e.g. eagletraceonline.com domain"></label>'+
+    '<label class="f">Vendor<input type="text" id="co_vendor" value="'+esc(c.vendor||'')+'" placeholder="Squarespace, Google…"></label>'+
+    '<label class="f">Category<select id="co_category"><option value=""></option>'+sel('category',COST_CATS)+'</select></label>'+
+    '<label class="f">Internal or client<select id="co_scope">'+sel('scope',[{k:'internal',label:'Internal (Herd Co)'},{k:'client',label:'Client'}])+'</select></label>'+
+    '<label class="f">Project<select id="co_projectId">'+projOpts+'</select></label>'+
+    '<label class="f">Amount ($)<input type="number" min="0" step="0.01" inputmode="decimal" id="co_amount" value="'+esc(c.amount===undefined?'':c.amount)+'"></label>'+
+    '<label class="f">Billed<select id="co_cycle">'+sel('cycle',[{k:'monthly',label:'Monthly'},{k:'quarterly',label:'Quarterly'},{k:'annual',label:'Yearly'},{k:'biennial',label:'Every 2 years'},{k:'one-time',label:'One time'}])+'</select></label>'+
+    '<label class="f">Next due / renews<input type="date" id="co_nextDue" value="'+esc(String(c.nextDue||'').slice(0,10))+'"></label>'+
+    '<label class="f">Auto-renews<select id="co_autoRenew">'+sel('autoRenew',[{k:'yes',label:'Yes'},{k:'no',label:'No, renew by hand'}])+'</select></label>'+
+    '<label class="f span2" id="co_coverWrap">Who covers it<select id="co_coveredBy">'+sel('coveredBy',COST_COVER)+'</select></label>'+
+    '<label class="f" id="co_billWrap">Rebill amount ($)<input type="number" min="0" step="0.01" id="co_billAmount" value="'+esc(c.billAmount===undefined?'':c.billAmount)+'" placeholder="Same as cost"></label>'+
+    '<label class="f">Paid with<input type="text" id="co_paidWith" value="'+esc(c.paidWith||'')+'" placeholder="Found debit, personal Visa…"></label>'+
+    '<label class="f span2">Manage / billing link<input type="url" id="co_manageUrl" value="'+esc(c.manageUrl||'')+'" placeholder="https://"></label>'+
+    '<label class="f">Status<select id="co_status">'+sel('status',[{k:'active',label:'Active'},{k:'cancelled',label:'Cancelled'}])+'</select></label>'+
+    '<label class="f span3">Notes<textarea id="co_notes" rows="3">'+esc(c.notes||'')+'</textarea></label>'+
+    '</div><p class="hint">Don’t store card or account numbers here. “Paid with” is just a label.</p><div class="preview" id="co_preview"></div><p class="err" id="mErr"></p><div class="acts">'+(id?'<button class="btn danger" id="co_del" style="margin-right:auto">Delete</button>':'')+'<button class="btn ghost" data-close>Cancel</button><button class="btn" id="co_save">'+(id?'Save':'Add')+'</button></div>');
+  var keys=['name','vendor','category','scope','projectId','amount','cycle','nextDue','autoRenew','coveredBy','billAmount','paidWith','manageUrl','status','notes'];
+  var read=function(){ var o={id:id||''}; keys.forEach(function(k){ o[k]=String($('#co_'+k).value).trim(); }); return o; };
+  var paint=function(){
+    var x=read(), cl=x.scope==='client';
+    $('#co_coverWrap').classList.toggle('hidden', !cl); $('#co_billWrap').classList.toggle('hidden', !cl || x.coveredBy!=='Rebilled to client');
+    var mo=costMonthly(x), g=cl?costGap(Object.assign({}, x, {coveredBy:x.coveredBy})):'';
+    if(cl && x.coveredBy==='Client monthly fee' && x.projectId){ var p=byId(x.projectId), others=costsFor(x.projectId).filter(function(z){ return z.coveredBy==='Client monthly fee' && String(z.id)!==String(id); }).reduce(function(t,z){ return t+costMonthly(z); },0);
+      g = p && others+mo>num(p.monthly)+0.005 ? 'Fee '+cmoney(p.monthly)+'/mo < '+cmoney(others+mo)+'/mo in costs' : (p?'':'Pick the project whose fee covers it'); }
+    $('#co_preview').innerHTML=(num(x.amount)?'<b>'+cmoney(x.amount)+'</b>'+(CYCLE_LABEL[x.cycle]||'')+(COST_CYCLES[x.cycle]&&x.cycle!=='monthly'?' = <b>'+cmoney(mo)+'/mo</b> · '+cmoney(mo*12)+'/yr':'')+(x.cycle==='monthly'?' = '+cmoney(mo*12)+'/yr':''):'Add the amount so it counts in your totals.')+
+      (cl?'<br>'+(g?'<span style="color:var(--red);font-weight:600">Not covered: '+esc(g)+'</span>':'<span style="color:var(--green);font-weight:600">Covered</span>'):'');
+  };
+  $$('#modal input,#modal select,#modal textarea').forEach(function(el){ el.oninput=paint; el.onchange=paint; }); paint();
+  if(!id) $('#co_name').focus();
+  $('#co_save').onclick=function(){
+    var x=read(); if(!x.name){ $('#mErr').textContent='Give it a name.'; return; }
+    if(x.scope!=='client'){ x.coveredBy='Herd Co'; x.billAmount=''; }
+    if(x.coveredBy!=='Rebilled to client') x.billAmount='';
+    if(!id) delete x.id;
+    var b=this; b.disabled=true; b.textContent='Saving…';
+    api('saveCost',{cost:x}).then(function(j){ replaceCost(j.cost); closeModal(); render(); if(D) drawDrawer(); toast(id?'Saved':'Cost added'); })
+      .catch(function(e){ b.disabled=false; b.textContent=id?'Save':'Add'; if(e.message!=='signed out') $('#mErr').textContent=e.message; });
+  };
+  var del=$('#co_del'); if(del) del.onclick=function(){
+    if(!confirm('Delete “'+c.name+'”? To keep the history, set Status to Cancelled instead.')) return;
+    del.disabled=true;
+    api('deleteCost',{id:id}).then(function(){ S.costs=S.costs.filter(function(z){ return String(z.id)!==String(id); }); closeModal(); render(); if(D) drawDrawer(); toast('Deleted'); })
+      .catch(function(e){ del.disabled=false; if(e.message!=='signed out') $('#mErr').textContent=e.message; });
   };
 }
 

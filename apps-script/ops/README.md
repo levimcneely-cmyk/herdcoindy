@@ -65,6 +65,22 @@ To turn it on, paste the new `Code.gs` into Apps Script, save, then go to **Depl
 On the first load after that, the backend creates an `Offerings` tab and seeds it with 17 starter offerings. It only seeds when the tab is empty.
 The hourly rate, rounding and process steps are stored in Script Properties (`PRICE_RATE`, `PRICE_ROUND`, `PRICE_PROCESS`).
 
+## Costs update (Dec 2026)
+
+`/admin` has a **Costs** tab for every recurring cost, internal or client: domains, hosting, software, filings.
+Each cost has an amount, a billing cycle (monthly, quarterly, yearly, every 2 years, one time), a next-due date, and, for client costs, who covers it:
+
+- **We pay, rebill the client** (optional rebill amount; flagged if it's less than the cost)
+- **Covered by the client's monthly fee** (flagged if the project's monthly fee is less than the costs assigned to it)
+- **Client pays on their own account** (tracked for reference, not counted as our spend)
+- **Herd Co pays**: a client cost on this setting shows as **Not covered**
+
+The tab shows what Herd Co pays per month and per year, client recurring revenue, uncovered costs and anything due in 30 days. **Renewed** rolls a cost's next-due date ahead one cycle and logs it on the project.
+The Dashboard has a Costs card (due within 14 days, plus anything not covered), each project's **Deal & dates** tab lists its costs, and the Monday digest adds costs renewing in 30 days and uncovered client costs.
+
+To turn it on, paste the new `Code.gs` into Apps Script, save, then **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
+On the first load after that, the backend creates a `Costs` tab and seeds it with six known costs (Workspace, Claude, herdcoindy.com, the Indiana entity report, and the rbcstaffretreat.com and pgesdadsclub.com domains) with the amounts left blank to fill in. It only seeds when the tab is empty.
+
 ## What's where
 
 | Tab / place | Holds |
@@ -75,6 +91,7 @@ The hourly rate, rounding and process steps are stored in Script Properties (`PR
 | `Payments` | Each payment: date, amount, method, invoice # |
 | `Health` | Latest result for each monitored URL (rewritten each run) |
 | `Offerings` | Pricing catalog: name, type, build/edit/shelf hours, set price, monthly fee, status, notes |
+| `Costs` | Recurring costs: vendor, category, internal/client, project, amount, cycle, next due, who covers it, rebill amount, status |
 | Drive folder | The uploaded files themselves (private to your account) |
 
 You can also edit the Sheet directly. Add columns if you like, and the app keeps them.

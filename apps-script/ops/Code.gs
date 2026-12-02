@@ -30,9 +30,9 @@ var TAB_PAYMENTS = 'Payments';
 var TAB_HEALTH = 'Health';
 var PAYMENT_FIELDS = ['id', 'projectId', 'date', 'amount', 'method', 'invoice', 'note', 'ts'];
 var HEALTH_FIELDS = ['projectId', 'name', 'url', 'kind', 'ok', 'code', 'detail', 'checkedAt'];
-var SCHEMA_VERSION = '3';
+var SCHEMA_VERSION = '4';
 var FILE_FIELDS = ['id', 'projectId', 'ts', 'kind', 'name', 'date', 'url', 'driveId', 'mime', 'size'];
-var NUMBER_FIELDS = { value: 1, deposit: 1, paid: 1, monthly: 1, amount: 1, buildHrs: 1, editHrs: 1, shelfHrs: 1, priceOverride: 1, monthlyFee: 1, sort: 1 };
+var NUMBER_FIELDS = { value: 1, deposit: 1, paid: 1, monthly: 1, amount: 1, buildHrs: 1, editHrs: 1, shelfHrs: 1, priceOverride: 1, monthlyFee: 1, sort: 1, billAmount: 1 };
 var STAGES = ['lead', 'discussion', 'future', 'contract', 'live', 'closed'];
 
 var MAX_FAILS = 10, LOCK_MINUTES = 15;
@@ -63,6 +63,7 @@ function setup() {
   ensureTab_(ss, TAB_PAYMENTS, PAYMENT_FIELDS);
   ensureTab_(ss, TAB_HEALTH, HEALTH_FIELDS);
   ensureOfferings_(ss);
+  ensureCosts_(ss);
   inferTypes_();
   var p = PropertiesService.getScriptProperties();
   p.setProperty('SCHEMA', SCHEMA_VERSION);
@@ -205,6 +206,9 @@ function route_(req) {
     if (a === 'installTriggers') { installTriggers(); return { ok: true, settings: getSettings_() }; }
     if (a === 'saveOffering') return { ok: true, offering: saveOffering_(req.offering) };
     if (a === 'deleteOffering') { deleteRow_(TAB_OFFERINGS, req.id); return { ok: true }; }
+    if (a === 'saveCost') return { ok: true, cost: saveCost_(req.cost) };
+    if (a === 'deleteCost') { deleteRow_(TAB_COSTS, req.id); return { ok: true }; }
+    if (a === 'renewCost') return { ok: true, cost: renewCost_(req.id) };
     if (a === 'savePricing') return { ok: true, pricing: savePricing_(req.pricing || {}) };
     throw new Error('Unknown action');
   });
@@ -295,7 +299,7 @@ function bootstrap_() {
   return {
     ok: true, projects: readTabFast_(TAB_PROJECTS), log: readTabFast_(TAB_LOG), files: readTabFast_(TAB_FILES),
     payments: readTabFast_(TAB_PAYMENTS), health: readTabFast_(TAB_HEALTH), settings: getSettings_(props),
-    offerings: readTabFast_(TAB_OFFERINGS), pricing: getPricing_(props),
+    offerings: readTabFast_(TAB_OFFERINGS), pricing: getPricing_(props), costs: readTabFast_(TAB_COSTS),
     folderUrl: folderUrl, sheetUrl: sheetUrl
   };
 }
@@ -448,6 +452,7 @@ function ensureSchema_() {
     ensureTab_(ss, TAB_PAYMENTS, PAYMENT_FIELDS);
     ensureTab_(ss, TAB_HEALTH, HEALTH_FIELDS);
     ensureOfferings_(ss);
+    ensureCosts_(ss);
     inferTypes_();
     p.setProperty('SCHEMA', SCHEMA_VERSION);
   });
@@ -689,6 +694,12 @@ function digestData_() {
     if ((p.stage === 'contract' || p.stage === 'live' || (p.stage === 'closed' && p.closedReason === 'Won, done')) && bal > 0) d.unpaid.push({ p: p, bal: bal });
   });
   health.forEach(function (h) { if (h.ok === 'no') d.down.push(h); });
+  d.costsDue = []; d.uncovered = [];
+  costsReport_(P).forEach(function (c) {
+    if (c.dueIn !== null && c.dueIn <= 30) d.costsDue.push(c);
+    if (c.gap) d.uncovered.push(c);
+  });
+  d.costsDue.sort(function (a, b) { return a.dueIn - b.dueIn; });
   d.followUps.sort(function (a, b) { return a.d - b.d; });
   d.deliveries.sort(function (a, b) { return a.d - b.d; });
   return d;
@@ -705,7 +716,9 @@ function weeklyDigest() {
     sec('Deliveries in the next 2 weeks', d.deliveries, function (i) { return '<b>' + h_(i.p.name) + '</b> — due ' + h_(i.p.deliveryDue) + ' <i>(' + rel(i.d) + ')</i>'; }) +
     sec('Renewals coming up', d.renewals, function (i) { return '<b>' + h_(i.p.name) + '</b> — ' + h_(i.p.renewalDate) + (i.p.domain ? ' · ' + h_(i.p.domain) : ''); }) +
     sec('Gone quiet', d.quiet, function (i) { return '<b>' + h_(i.p.name) + '</b> — no contact in ' + i.d + ' days'; }) +
-    sec('Balances due', d.unpaid, function (i) { return '<b>' + h_(i.p.name) + '</b> — ' + money_(i.bal); });
+    sec('Balances due', d.unpaid, function (i) { return '<b>' + h_(i.p.name) + '</b> — ' + money_(i.bal); }) +
+    sec('Costs renewing in the next 30 days', d.costsDue, function (c) { return '<b>' + h_(c.name) + '</b> — ' + (c.amount ? money_(c.amount) : 'amount not set') + ' on ' + h_(c.nextDue) + ' <i>(' + rel(c.dueIn) + ')</i>' + (c.autoRenew === 'no' ? ' · <b>manual renewal</b>' : ''); }) +
+    sec('Client costs not covered', d.uncovered, function (c) { return '<b>' + h_(c.name) + '</b>' + (c.projectName ? ' (' + h_(c.projectName) + ')' : '') + ' — ' + h_(c.gap); });
   if (!body) body = '<p>Nothing due this week. Clear runway.</p>';
   MailApp.sendEmail({
     to: to, subject: 'Herd Co week ahead — ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d'),
@@ -1075,4 +1088,91 @@ function saveOffering_(o) {
     if (obj.sort === undefined || obj.sort === '') obj.sort = readTab_(TAB_OFFERINGS).length + 1;
   }
   return writeObj_(TAB_OFFERINGS, obj, OFFERING_FIELDS);
+}
+
+
+/* =====================================================================
+   v4: recurring costs (internal + client) and whether each one is covered
+   ===================================================================== */
+
+var TAB_COSTS = 'Costs';
+var COST_FIELDS = ['id', 'name', 'vendor', 'category', 'scope', 'projectId', 'amount', 'cycle', 'nextDue', 'autoRenew',
+  'coveredBy', 'billAmount', 'paidWith', 'manageUrl', 'status', 'notes', 'created', 'updated'];
+var COST_CYCLES = { monthly: 1, quarterly: 3, annual: 12, biennial: 24, 'one-time': 0 };
+var COST_COVER = ['Herd Co', 'Rebilled to client', 'Client monthly fee', 'Client pays directly'];
+var COST_SEED = [
+  // name, vendor, category, scope, projectRef, cycle, nextDue, coveredBy, notes
+  ['Google Workspace (herdcoindy.com)', 'Google', 'Software', 'internal', '', 'monthly', '', 'Herd Co', 'Email, Drive, Sheets, Apps Script for Herd Co. Add the per-user price.'],
+  ['herdcoindy.com domain', 'Squarespace Domains', 'Domain', 'internal', 'Herd Co. website', 'annual', '2027-11-15', 'Herd Co', ''],
+  ['Claude subscription', 'Anthropic', 'Software', 'internal', '', 'monthly', '', 'Herd Co', 'Build tool. Remove if it stays on a personal card.'],
+  ['Indiana business entity report', 'Indiana SOS (INBiz)', 'Legal / filing', 'internal', '', 'biennial', '2028-11-30', 'Herd Co', 'Due every 2 years in the anniversary month (formed Nov 25, 2026). Check INBiz for the exact fee.'],
+  ['rbcstaffretreat.com domain', 'Squarespace Domains', 'Domain', 'client', 'RBC Staff Retreat', 'annual', '2027-09-02', '', 'Registered in Levi\'s account. Decide: rebill RBC, move it to their account, or absorb.'],
+  ['pgesdadsclub.com domain', 'Squarespace Domains', 'Domain', 'client', 'Dads Club', 'annual', '2027-10-13', '', 'Registered in Levi\'s account. Decide: rebill the Dads Club, move it to their account, or absorb.']
+];
+
+/** Create the Costs tab and seed it once (only when it has no rows). */
+function ensureCosts_(ss) {
+  var s = ensureTab_(ss, TAB_COSTS, COST_FIELDS);
+  if (s.getLastRow() > 1) return s;
+  var projects = readTab_(TAB_PROJECTS), head = headers_(s), now = nowIso_();
+  var rows = COST_SEED.map(function (c) {
+    var pr = c[4] ? projects.filter(function (p) { return String(p.name).toLowerCase().indexOf(c[4].toLowerCase()) >= 0; })[0] : null;
+    var obj = { id: newId_('c'), name: c[0], vendor: c[1], category: c[2], scope: c[3], projectId: pr ? pr.id : '', amount: '',
+      cycle: c[5], nextDue: c[6], autoRenew: 'yes', coveredBy: c[7], billAmount: '', paidWith: '', manageUrl: '',
+      status: 'active', notes: c[8], created: now, updated: now };
+    return head.map(function (h) { return h in obj ? obj[h] : ''; });
+  });
+  s.getRange(2, 1, rows.length, head.length).setValues(rows);
+  return s;
+}
+
+function monthlyOf_(c) {
+  var m = COST_CYCLES[c.cycle];
+  return m ? Number(c.amount || 0) / m : 0;
+}
+
+/** Per-cost view used by the digest: due date, monthly equivalent and any coverage gap. */
+function costsReport_(projects) {
+  var byId = {};
+  (projects || readTab_(TAB_PROJECTS)).forEach(function (p) { byId[p.id] = p; });
+  var costs = readTab_(TAB_COSTS).filter(function (c) { return String(c.status || 'active') === 'active'; });
+  var feeUse = {};
+  costs.forEach(function (c) { if (c.scope === 'client' && c.coveredBy === 'Client monthly fee' && c.projectId) feeUse[c.projectId] = (feeUse[c.projectId] || 0) + monthlyOf_(c); });
+  return costs.map(function (c) {
+    var p = byId[c.projectId], gap = '';
+    if (c.scope === 'client') {
+      if (!c.coveredBy || c.coveredBy === 'Herd Co') gap = 'Herd Co is paying this. Rebill it, roll it into a monthly fee, or move it to the client.';
+      else if (c.coveredBy === 'Rebilled to client' && c.billAmount !== '' && Number(c.billAmount) < Number(c.amount || 0)) gap = 'Rebilled at ' + money_(c.billAmount) + ' but costs ' + money_(c.amount) + '.';
+      else if (c.coveredBy === 'Client monthly fee' && p && feeUse[p.id] > Number(p.monthly || 0)) gap = 'Monthly fee ' + money_(p.monthly) + ' is less than ' + money_(feeUse[p.id]) + '/mo in costs.';
+    }
+    return { id: c.id, name: c.name, amount: c.amount, nextDue: c.nextDue, autoRenew: c.autoRenew, projectName: p ? p.name : '',
+      dueIn: dayDiff_(c.nextDue), monthly: monthlyOf_(c), gap: gap };
+  });
+}
+
+function saveCost_(c) {
+  if (!c || !String(c.name || '').trim()) throw new Error('Give the cost a name.');
+  if (c.cycle && !(c.cycle in COST_CYCLES)) throw new Error('Unknown billing cycle.');
+  if (c.coveredBy && COST_COVER.indexOf(c.coveredBy) < 0) throw new Error('Unknown "covered by" choice.');
+  if (c.scope && ['internal', 'client'].indexOf(c.scope) < 0) throw new Error('Scope must be internal or client.');
+  ['amount', 'billAmount'].forEach(function (k) {
+    if (k in c && c[k] !== '' && c[k] !== null && (isNaN(Number(c[k])) || Number(c[k]) < 0)) throw new Error('Amounts must be 0 or more.');
+  });
+  var obj = Object.assign({}, c, { updated: nowIso_() });
+  if (!obj.id) { obj.id = newId_('c'); obj.created = obj.updated; if (!obj.status) obj.status = 'active'; }
+  return writeObj_(TAB_COSTS, obj, COST_FIELDS);
+}
+
+/** Mark a renewal as paid: roll the next due date forward one cycle and log it on the project, if any. */
+function renewCost_(id) {
+  var c = readTab_(TAB_COSTS).filter(function (x) { return String(x.id) === String(id); })[0];
+  if (!c) throw new Error('Cost not found.');
+  var months = COST_CYCLES[c.cycle];
+  if (!months) throw new Error('One-time costs don\'t renew.');
+  var base = c.nextDue ? new Date(String(c.nextDue).slice(0, 10) + 'T12:00:00') : new Date();
+  base.setMonth(base.getMonth() + months);
+  var next = Utilities.formatDate(base, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var rec = writeObj_(TAB_COSTS, { id: c.id, nextDue: next, updated: nowIso_() }, COST_FIELDS);
+  if (c.projectId) addLog_(c.projectId, 'note', 'Renewed ' + c.name + (c.amount ? ' (' + money_(c.amount) + ')' : '') + '. Next due ' + next + '.');
+  return rec;
 }
