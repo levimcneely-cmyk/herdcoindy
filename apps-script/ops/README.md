@@ -81,6 +81,11 @@ The Dashboard has a Costs card (due within 14 days, plus anything not covered), 
 To turn it on, paste the new `Code.gs` into Apps Script, save, then **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
 On the first load after that, the backend creates a `Costs` tab and seeds it with six known costs (Workspace, Claude, herdcoindy.com, the Indiana entity report, and the rbcstaffretreat.com and pgesdadsclub.com domains) with the amounts left blank to fill in. It only seeds when the tab is empty.
 
+## Edit notes (Dec 2026)
+
+Notes, calls, texts, emails and meetings in **Notes & activity** can be edited: open one and hit **Edit**, or use the **edit** link on the timeline. You can change the text, the type and when it happened. Automatic entries (stage changes, files) stay as they were logged.
+Needs the new `Code.gs` pasted in and redeployed as a New version (same steps as above).
+
 ## What's where
 
 | Tab / place | Holds |

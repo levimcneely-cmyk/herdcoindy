@@ -698,6 +698,37 @@ function runChecks(){
 }
 function kpi(l,v,s){ return '<div class="card kpi"><div class="lbl">'+esc(l)+'</div><div class="val">'+esc(v)+'</div><div class="sub">'+esc(s)+'</div></div>'; }
 function typeIcon(t){ return {text:'💬',call:'📞',email:'✉️','face-to-face':'🤝',meeting:'🤝',note:'📝',payment:'💵'}[t]||''; }
+var EDIT_LOG_TYPES=['note','text','call','email','face-to-face','meeting','lead','payment'];
+function canEditLog(l){ return !!l && EDIT_LOG_TYPES.indexOf(String(l.type))>=0 && !/^tmp/.test(String(l.id)); }
+function localInput(ts){ var d=new Date(ts); if(isNaN(d)) d=new Date(); var z=function(n){ return String(n).padStart(2,'0'); }; return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes()); }
+function editLogEntry(id){
+  var l=logById(id); if(!canEditLog(l)) return;
+  var p=byId(l.projectId)||{};
+  var types=LOG_TYPES.indexOf(l.type)<0?LOG_TYPES.concat([l.type]):LOG_TYPES;
+  modal('<div class="msg-head"><span class="msg-ic">'+typeIcon(l.type)+'</span><div><h2 style="margin:0">Edit entry</h2><div class="muted small">'+esc(title(p))+'</div></div><button class="x" data-close aria-label="Close">×</button></div>'+
+    '<div class="grid" style="margin-top:12px"><label class="f">Type<select id="le_type">'+types.map(function(t){ return '<option'+(t===l.type?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select></label>'+
+    '<label class="f span2">When<input type="datetime-local" id="le_ts" value="'+esc(localInput(l.ts))+'"></label>'+
+    '<label class="f span3">Entry<textarea id="le_text" rows="10">'+esc(l.text||'')+'</textarea></label></div>'+
+    '<p class="err" id="mErr"></p><div class="acts"><button class="btn danger" id="le_del" style="margin-right:auto">Delete</button><button class="btn ghost" id="le_cancel">Cancel</button><button class="btn" id="le_save">Save</button></div>');
+  $('#modal .box').classList.add('msg');
+  var ta=$('#le_text'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  $('#le_cancel').onclick=function(){ openLogEntry(id); };
+  $('#le_save').onclick=function(){
+    var b=this, tsv=$('#le_ts').value, when=tsv?new Date(tsv):null;
+    if(when && when>new Date(Date.now()+864e5)){ $('#mErr').textContent='Pick a date that isn’t in the future.'; return; }
+    b.disabled=true; b.textContent='Saving…';
+    api('updateLog',{id:id, type:$('#le_type').value, text:ta.value.trim(), ts:when?when.toISOString():''}).then(function(j){
+      var i=S.log.findIndex(function(x){ return String(x.id)===String(id); }); if(i>=0) S.log[i]=j.entry;
+      if(D) drawDrawer(); render(); openLogEntry(id); toast('Saved');
+    }).catch(function(e){ b.disabled=false; b.textContent='Save'; if(e.message!=='signed out') $('#mErr').textContent=e.message; });
+  };
+  $('#le_del').onclick=function(){
+    if(!confirm('Delete this entry?')) return;
+    var b=this; b.disabled=true;
+    api('deleteLog',{id:id}).then(function(){ S.log=S.log.filter(function(x){ return String(x.id)!==String(id); }); closeModal(); if(D) drawDrawer(); render(); toast('Deleted'); })
+      .catch(function(e){ b.disabled=false; if(e.message!=='signed out') $('#mErr').textContent=e.message; });
+  };
+}
 function logById(id){ return S.log.filter(function(l){ return String(l.id)===String(id); })[0]; }
 function openLogEntry(id){
   var l=logById(id); if(!l) return;
@@ -708,14 +739,16 @@ function openLogEntry(id){
     '<div class="muted small">'+esc(title(p))+' · '+fmtTs(l.ts)+'</div></div><button class="x" data-close aria-label="Close">×</button></div>'+
     '<div class="msg-body">'+(l.text?esc(l.text):'<span class="muted">No notes were saved with this one.</span>')+'</div>'+
     (others.length?'<h3 style="margin:18px 0 6px">Earlier with '+esc(title(p))+'</h3><ul class="msg-others">'+others.map(function(o){ return '<li><button type="button" data-viewlog="'+esc(o.id)+'"><span>'+typeIcon(o.type)+' <b>'+esc(fmtDate(localDay(o.ts)))+'</b></span><span class="muted">'+esc(String(o.text||'').replace(/\s+/g,' ').slice(0,80))+'</span></button></li>'; }).join('')+'</ul>':'')+
-    '<div class="acts"><button class="btn ghost" id="msgCopy">Copy</button>'+(D&&String(D.id)===String(l.projectId)?'':'<button class="btn ghost" id="msgProj">Open project</button>')+'<button class="btn" data-close>Done</button></div>');
+    '<div class="acts">'+(canEditLog(l)?'<button class="btn ghost" id="msgEdit">Edit</button>':'')+'<button class="btn ghost" id="msgCopy">Copy</button>'+(D&&String(D.id)===String(l.projectId)?'':'<button class="btn ghost" id="msgProj">Open project</button>')+'<button class="btn" data-close>Done</button></div>');
   $('#modal .box').classList.add('msg');
+  var me=$('#msgEdit'); if(me) me.onclick=function(){ editLogEntry(l.id); };
   $('#msgCopy').onclick=function(){ (navigator.clipboard?navigator.clipboard.writeText(l.text||''):Promise.reject()).then(function(){ toast('Copied'); }).catch(function(){ toast('Copy failed',true); }); };
   var op=$('#msgProj'); if(op) op.onclick=function(){ closeModal(); openProject(l.projectId,'activity'); };
 }
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-viewlog]'); if(!el) return;
   if(e.target.closest('[data-dellog]')) return;
+  var ed=e.target.closest('[data-editlog]'); if(ed){ e.preventDefault(); editLogEntry(ed.dataset.editlog); return; }
   e.preventDefault(); e.stopPropagation(); openLogEntry(el.dataset.viewlog);
 }, true);
 document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tl-item')){ e.preventDefault(); openLogEntry(e.target.dataset.viewlog); } });
@@ -949,7 +982,7 @@ function tabBody(){
       '<ul class="timeline">'+(lg.length?lg.map(function(l){
         if(l.type==='stage') return '<li class="sys">'+fmtTs(l.ts)+' — '+esc(logLabel(l))+'</li>';
         if(l.type==='file') return '<li class="sys">'+fmtTs(l.ts)+' — '+esc(l.text)+'</li>';
-        return '<li class="tl-item" data-viewlog="'+esc(l.id)+'" tabindex="0" role="button" aria-label="Open '+esc(l.type)+' from '+esc(fmtTs(l.ts))+'"><div class="when"><span class="flag green">'+esc(typeIcon(l.type))+' '+esc(l.type)+'</span>'+fmtTs(l.ts)+'<button class="linkbtn" data-dellog="'+esc(l.id)+'">delete</button></div><div class="txt">'+esc(l.text)+'</div></li>';
+        return '<li class="tl-item" data-viewlog="'+esc(l.id)+'" tabindex="0" role="button" aria-label="Open '+esc(l.type)+' from '+esc(fmtTs(l.ts))+'"><div class="when"><span class="flag green">'+esc(typeIcon(l.type))+' '+esc(l.type)+'</span>'+fmtTs(l.ts)+(canEditLog(l)?'<button class="linkbtn" data-editlog="'+esc(l.id)+'">edit</button>':'')+'<button class="linkbtn" data-dellog="'+esc(l.id)+'">delete</button></div><div class="txt">'+esc(l.text)+'</div></li>';
       }).join(''):'<p class="empty">No activity yet.</p>')+'</ul>';
   }
   return '';

@@ -193,6 +193,7 @@ function route_(req) {
     if (a === 'deleteProject') return deleteProject_(req.id);
     if (a === 'addLog') return { ok: true, entry: addLog_(req.projectId, req.type || 'note', req.text, req.ts) };
     if (a === 'deleteLog') { deleteRow_(TAB_LOG, req.id); return { ok: true }; }
+    if (a === 'updateLog') return { ok: true, entry: updateLog_(req) };
     if (a === 'uploadFile') return { ok: true, file: uploadFile_(req) };
     if (a === 'addFileLink') return { ok: true, file: addFileLink_(req) };
     if (a === 'deleteFile') return deleteFile_(req.id);
@@ -392,6 +393,27 @@ function deleteProject_(id) {
   readTab_(TAB_LOG).forEach(function (l) { if (String(l.projectId) === String(id)) deleteRow_(TAB_LOG, l.id); });
   deleteRow_(TAB_PROJECTS, id);
   return { ok: true };
+}
+
+var EDITABLE_LOG_TYPES = ['note', 'text', 'call', 'email', 'face-to-face', 'meeting', 'lead', 'payment'];
+
+/** Edit a note or contact entry: its text, type and when it happened. Automatic entries (stage changes, files) stay as logged. */
+function updateLog_(req) {
+  var cur = readTab_(TAB_LOG).filter(function (x) { return String(x.id) === String(req.id); })[0];
+  if (!cur) throw new Error('That entry no longer exists. Refresh data.');
+  if (EDITABLE_LOG_TYPES.indexOf(String(cur.type)) < 0) throw new Error('Automatic entries can\'t be edited.');
+  var o = { id: cur.id };
+  if ('text' in req) o.text = String(req.text || '').slice(0, 20000);
+  if ('type' in req && req.type) {
+    if (EDITABLE_LOG_TYPES.indexOf(String(req.type)) < 0) throw new Error('Unknown entry type.');
+    o.type = req.type;
+  }
+  if (req.ts) {
+    var d = new Date(req.ts);
+    if (isNaN(d) || d > new Date(Date.now() + 864e5)) throw new Error('Pick a date that isn\'t in the future.');
+    o.ts = d.toISOString();
+  }
+  return writeObj_(TAB_LOG, o, LOG_FIELDS);
 }
 
 function addLog_(projectId, type, text, ts) {
