@@ -224,7 +224,10 @@
   .chk tr.done input[type=text]{text-decoration:line-through;color:var(--muted)}
   .paylist{list-style:none;padding:0;margin:12px 0 0}
   .paylist li{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:.95rem}
-  .paylist .amt{font-weight:700;color:var(--green);min-width:90px}
+  .paylist .amt{font-weight:700;color:var(--green);min-width:90px;font-variant-numeric:tabular-nums}
+  .moneyin{position:relative;display:block}
+  .moneyin::before{content:'$';position:absolute;left:12px;font-size:1rem;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600;pointer-events:none;text-transform:none;letter-spacing:0}
+  .moneyin input.money{padding-left:26px;text-align:right;font-variant-numeric:tabular-nums;width:100%}
   .paylist .linkbtn{margin-left:auto;color:var(--red);font-size:.85rem}
   .pbar{display:block;height:8px;background:var(--soft);border-radius:999px;overflow:hidden;margin-top:6px}
   .pbar span{display:block;height:100%;background:var(--green)}
@@ -472,7 +475,14 @@ function dayDiff(s){ if(!s) return null; var a=new Date(String(s).slice(0,10)+'T
 function fmtDate(s){ if(!s) return ''; var d=new Date(String(s).slice(0,10)+'T12:00:00'); if(isNaN(d)) return esc(s); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year: d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}); }
 function fmtTs(s){ var d=new Date(s); if(isNaN(d)) return esc(s); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
 function num(v){ var n=parseFloat(String(v==null?'':v).replace(/[$,]/g,'')); return isNaN(n)?0:n; }
-function money(v){ var n=num(v); return '$'+n.toLocaleString(undefined,{maximumFractionDigits: n%1?2:0}); }
+function money(v){ var n=Math.round(num(v)*100)/100, neg=n<0; n=Math.abs(n); return (neg?'−':'')+'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0, maximumFractionDigits:2}); }
+/* Money inputs: always shown as $1,500.00; read back as a plain number string. */
+function moneyFmt(v){ if(v===''||v==null||String(v).trim()==='') return ''; var n=num(v); return n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function moneyVal(el){ var t=String(el&&el.value||'').replace(/[$,\s]/g,''); return t===''||isNaN(Number(t))?'':String(Math.round(Number(t)*100)/100); }
+function moneyIn(attrs, v, ph){ return '<span class="moneyin"><input type="text" inputmode="decimal" autocomplete="off" class="money" '+attrs+' value="'+esc(moneyFmt(v))+'" placeholder="'+esc(ph||'0.00')+'"></span>'; }
+document.addEventListener('focusin', function(e){ var t=e.target; if(t.classList&&t.classList.contains('money')) setTimeout(function(){ try{ t.select(); }catch(x){} },0); });
+document.addEventListener('focusout', function(e){ var t=e.target; if(t.classList&&t.classList.contains('money')){ var f=moneyFmt(moneyVal(t)); if(t.value!==f) t.value=f; } });
+document.addEventListener('input', function(e){ var t=e.target; if(t.classList&&t.classList.contains('money')&&/[^0-9.,$\s]/.test(t.value)) t.value=t.value.replace(/[^0-9.,$\s]/g,''); }, true);
 function rel(s){ var d=dayDiff(s); if(d===null) return ''; if(d===0) return 'today'; if(d===1) return 'tomorrow'; if(d===-1) return 'yesterday'; return d>0?'in '+d+' days':Math.abs(d)+' days ago'; }
 function pill(stage){ var s=STAGE[stage]||{label:stage||'—'}; return '<span class="pill st-'+esc(stage)+'">'+esc(s.label)+'</span>'; }
 function byId(id){ return S.projects.filter(function(p){ return String(p.id)===String(id); })[0]; }
@@ -875,7 +885,8 @@ function F(k, label, type, opt){
   var inner;
   if(type==='textarea') inner='<textarea data-k="'+k+'"'+(opt.code?' class="code"':'')+' rows="'+(opt.rows||4)+'" placeholder="'+esc(opt.ph||'')+'">'+esc(v)+'</textarea>';
   else if(type==='select') inner='<select data-k="'+k+'"><option value=""></option>'+opt.options.map(function(o){ return '<option'+(String(o)===String(v)?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+(v&&opt.options.indexOf(v)<0?'<option selected>'+esc(v)+'</option>':'')+'</select>';
-  else inner='<input type="'+(type==='money'?'number':type||'text')+'"'+(type==='money'?' step="0.01" min="0" inputmode="decimal"':'')+' data-k="'+k+'" value="'+esc(v)+'" placeholder="'+esc(opt.ph||'')+'">';
+  else if(type==='money') inner=moneyIn('data-k="'+k+'"', v, opt.ph);
+  else inner='<input type="'+(type||'text')+'" data-k="'+k+'" value="'+esc(v)+'" placeholder="'+esc(opt.ph||'')+'">';
   return '<label class="f'+cls+'"><span>'+esc(label)+open+'</span>'+inner+(opt.hint?'<span class="hint" style="text-transform:none;letter-spacing:0;font-weight:400">'+esc(opt.hint)+'</span>':'')+'</label>';
 }
 
@@ -928,12 +939,12 @@ function tabBody(){
   if(D.tab==='deal'){
     var pays=paymentsFor(p.id), paid=paidFor(p), bal=num(p.value)-paid, d=dayDiff(p.deliveryDue);
     return '<div class="section"><h3>Money</h3><div class="grid">'+
-      F('value','Contract value ($)','money')+F('deposit','Deposit ($)','money')+
-      (pays.length?'<label class="f"><span>Paid to date</span><input type="text" value="'+money(paid)+'" disabled><span class="hint" style="text-transform:none;letter-spacing:0;font-weight:400">Total of the payments below.</span></label>':F('paid','Paid to date ($)','money',{hint:'Or log payments below'}))+
-      F('monthly','Recurring ($/mo)','money',{hint:'Hosting / care plan, if any'})+
+      F('value','Contract value','money')+F('deposit','Deposit','money')+
+      (pays.length?'<label class="f"><span>Paid to date</span><span class="moneyin"><input type="text" class="money" value="'+moneyFmt(paid)+'" disabled></span><span class="hint" style="text-transform:none;letter-spacing:0;font-weight:400">Total of the payments below.</span></label>':F('paid','Paid to date','money',{hint:'Or log payments below'}))+
+      F('monthly','Recurring (per month)','money',{hint:'Hosting / care plan, if any'})+
       '</div><div class="calc"><span>Balance due: <b>'+money(Math.max(0,bal))+'</b></span>'+(num(p.value)?'<span>Collected: <b>'+Math.round(100*paid/num(p.value))+'%</b></span>':'')+timeStats(p)+'</div></div>'+
       '<div class="section card"><h3>Payments</h3><div class="grid three" style="margin-top:10px">'+
-      '<label class="f">Amount ($)<input type="number" step="0.01" min="0" inputmode="decimal" id="payAmt"></label>'+
+      '<label class="f">Amount'+moneyIn('id="payAmt"','')+'</label>'+
       '<label class="f">Date<input type="date" id="payDate" value="'+todayStr()+'"></label>'+
       '<label class="f">Method<select id="payMethod">'+PAY_METHODS.map(function(m){ return '<option>'+m+'</option>'; }).join('')+'</select></label>'+
       '<label class="f">Invoice #<input type="text" id="payInv" placeholder="HC-2026-01"></label>'+
@@ -1090,7 +1101,7 @@ function wireTab(){
   $$('#dbody [data-cost]').forEach(function(el){ el.onclick=function(){ openCost(el.dataset.cost); }; });
   var pca=$('#projCostAdd'); if(pca) pca.onclick=function(){ openCost(null,{scope:'client', projectId:D.id}); };
   var pa=$('#payAdd'); if(pa) pa.onclick=function(){
-    var amt=$('#payAmt').value; if(!(num(amt)>0)){ $('#payAmt').focus(); toast('Enter an amount',true); return; }
+    var amt=moneyVal($('#payAmt')); if(!(num(amt)>0)){ $('#payAmt').focus(); toast('Enter an amount',true); return; }
     pa.disabled=true;
     api('addPayment',{payment:{projectId:D.id, amount:amt, date:$('#payDate').value, method:$('#payMethod').value, invoice:$('#payInv').value.trim(), note:$('#payNote').value.trim()}}).then(function(j){
       S.payments.push(j.payment); S.log.push({id:'tmp'+Date.now(), projectId:D.id, ts:new Date().toISOString(), type:'payment', text:'Payment received: '+money(amt)});
@@ -1110,7 +1121,7 @@ function wireTab(){
       .catch(function(e){ gc.disabled=false; gc.textContent='Generate contract draft'; if(e.message!=='signed out') toast(e.message,true); });
   };
   $$('#dbody [data-k]').forEach(function(i){
-    var h=function(){ D.draft[i.dataset.k]=i.value; setDirty(true); if(i.dataset.k==='name'){ $('.dhead h2').textContent=title(D.draft); } };
+    var h=function(){ D.draft[i.dataset.k]=i.classList.contains('money')?moneyVal(i):i.value; setDirty(true); if(i.dataset.k==='name'){ $('.dhead h2').textContent=title(D.draft); } };
     i.addEventListener('input',h); i.addEventListener('change',h);
   });
   var del=$('#delProj'); if(del) del.onclick=function(){
@@ -1346,13 +1357,14 @@ function openOffering(id){
     '<label class="f">Type<select id="of_kind">'+OFFER_KINDS.map(function(k){ return '<option'+(o.kind===k?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label>'+
     '<label class="f">Status<select id="of_status"><option value="active"'+(!isArchived(o)?' selected':'')+'>Active</option><option value="archived"'+(isArchived(o)?' selected':'')+'>Archived</option></select></label>'+
     f('buildHrs','Build &amp; deploy hrs')+f('editHrs','Edit round hrs')+
-    f('priceOverride','Set price ($, optional)',' step="50" placeholder="Use calculated"')+f('monthlyFee','Monthly fee ($, optional)',' step="5"')+
+    '<label class="f">Set price (optional)'+moneyIn('id="of_priceOverride"', o.priceOverride, 'Use calculated')+'</label>'+
+    '<label class="f">Monthly fee (optional)'+moneyIn('id="of_monthlyFee"', o.monthlyFee)+'</label>'+
     '<label class="f span3" id="of_shelfWrap">One-time shelf build hrs<input type="number" min="0" step="0.5" id="of_shelfHrs" value="'+esc(o.shelfHrs===undefined?'':o.shelfHrs)+'"></label>'+
     '<label class="f span3">Notes<textarea id="of_notes" rows="3">'+esc(o.notes||'')+'</textarea></label>'+
     '</div><div class="preview" id="of_preview"></div><p class="err" id="mErr"></p><div class="acts">'+(id?'<button class="btn danger" id="of_del" style="margin-right:auto">Delete</button>':'')+'<button class="btn ghost" data-close>Cancel</button><button class="btn" id="of_save">'+(id?'Save':'Add')+'</button></div>');
   var read=function(){ return {id:id||'', name:$('#of_name').value.trim(), kind:$('#of_kind').value, status:$('#of_status').value,
     buildHrs:$('#of_buildHrs').value, editHrs:$('#of_editHrs').value, shelfHrs:$('#of_shelfHrs').value,
-    priceOverride:$('#of_priceOverride').value, monthlyFee:$('#of_monthlyFee').value, notes:$('#of_notes').value.trim()}; };
+    priceOverride:moneyVal($('#of_priceOverride')), monthlyFee:moneyVal($('#of_monthlyFee')), notes:$('#of_notes').value.trim()}; };
   var paint=function(){
     var x=read(), t=offerTotal(x), c=computedPrice(x);
     $('#of_shelfWrap').classList.toggle('hidden', x.kind!=='Ready-made');
@@ -1383,8 +1395,8 @@ function openOffering(id){
 function openProcess(){
   var steps=(S.pricing.process||[]).map(function(x){ return {name:x.name, hrs:x.hrs}; });
   modal('<h2>Rate &amp; process</h2><div class="grid">'+
-    '<label class="f">Hourly rate ($)<input type="number" min="0" step="5" id="pr_rate" value="'+esc(S.pricing.rate)+'"></label>'+
-    '<label class="f">Round prices to ($)<input type="number" min="0" step="10" id="pr_round" value="'+esc(S.pricing.roundTo)+'"></label></div>'+
+    '<label class="f">Hourly rate'+moneyIn('id="pr_rate"', S.pricing.rate)+'</label>'+
+    '<label class="f">Round prices to'+moneyIn('id="pr_round"', S.pricing.roundTo)+'</label></div>'+
     '<div class="section" style="margin:18px 0 0"><h3>Process steps (every project)</h3><div id="pr_steps" style="margin-top:10px"></div>'+
     '<button class="btn ghost sm" id="pr_add" type="button">+ Add step</button><div class="preview" id="pr_total"></div></div>'+
     '<p class="err" id="mErr"></p><div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="pr_save">Save</button></div>');
@@ -1394,14 +1406,14 @@ function openProcess(){
     $$('#pr_steps [data-rm]').forEach(function(b){ b.onclick=function(){ steps.splice(+b.dataset.rm,1); paint(); }; });
     total();
   };
-  var total=function(){ var t=steps.reduce(function(s,x){ return s+num(x.hrs); },0); $('#pr_total').innerHTML='Process total: <b>'+hrs(t)+' hrs</b> = <b>'+money(t*num($('#pr_rate').value))+'</b> on every project'; };
+  var total=function(){ var t=steps.reduce(function(s,x){ return s+num(x.hrs); },0); $('#pr_total').innerHTML='Process total: <b>'+hrs(t)+' hrs</b> = <b>'+money(t*num(moneyVal($('#pr_rate'))))+'</b> on every project'; };
   $('#pr_rate').oninput=total;
   $('#pr_add').onclick=function(){ steps.push({name:'', hrs:0.5}); paint(); var ins=$$('#pr_steps input[data-k="name"]'); ins[ins.length-1].focus(); };
   paint();
   $('#pr_save').onclick=function(){
     var clean=steps.map(function(x){ return {name:String(x.name||'').trim(), hrs:num(x.hrs)}; }).filter(function(x){ return x.name; });
     var b=this; b.disabled=true; b.textContent='Saving…';
-    api('savePricing',{pricing:{rate:num($('#pr_rate').value), roundTo:num($('#pr_round').value), process:clean}}).then(function(j){ S.pricing=j.pricing; closeModal(); render(); toast('Rate & process saved'); })
+    api('savePricing',{pricing:{rate:num(moneyVal($('#pr_rate'))), roundTo:num(moneyVal($('#pr_round'))), process:clean}}).then(function(j){ S.pricing=j.pricing; closeModal(); render(); toast('Rate & process saved'); })
       .catch(function(e){ b.disabled=false; b.textContent='Save'; if(e.message!=='signed out') $('#mErr').textContent=e.message; });
   };
 }
@@ -1415,7 +1427,7 @@ var COST_COVER=[
   {k:'Rebilled to client', label:'We pay, rebill the client'},
   {k:'Client monthly fee', label:'Covered by the client’s monthly fee'},
   {k:'Client pays directly', label:'Client pays on their own account'}];
-function cmoney(v){ var n=Math.round(num(v)*100)/100; return '$'+n.toLocaleString(undefined,{minimumFractionDigits:n%1?2:0, maximumFractionDigits:2}); }
+function cmoney(v){ return money(v); }
 function costActive(c){ return String(c.status||'active')==='active'; }
 function costById(id){ return S.costs.filter(function(c){ return String(c.id)===String(id); })[0]; }
 function costMonthly(c){ var m=COST_CYCLES[c.cycle]; return m?num(c.amount)/m:0; }
@@ -1534,19 +1546,19 @@ function openCost(id, preset){
     '<label class="f">Category<select id="co_category"><option value=""></option>'+sel('category',COST_CATS)+'</select></label>'+
     '<label class="f">Internal or client<select id="co_scope">'+sel('scope',[{k:'internal',label:'Internal (Herd Co)'},{k:'client',label:'Client'}])+'</select></label>'+
     '<label class="f">Project<select id="co_projectId">'+projOpts+'</select></label>'+
-    '<label class="f">Amount ($)<input type="number" min="0" step="0.01" inputmode="decimal" id="co_amount" value="'+esc(c.amount===undefined?'':c.amount)+'"></label>'+
+    '<label class="f">Amount'+moneyIn('id="co_amount"', c.amount)+'</label>'+
     '<label class="f">Billed<select id="co_cycle">'+sel('cycle',[{k:'monthly',label:'Monthly'},{k:'quarterly',label:'Quarterly'},{k:'annual',label:'Yearly'},{k:'biennial',label:'Every 2 years'},{k:'one-time',label:'One time'}])+'</select></label>'+
     '<label class="f">Next due / renews<input type="date" id="co_nextDue" value="'+esc(String(c.nextDue||'').slice(0,10))+'"></label>'+
     '<label class="f">Auto-renews<select id="co_autoRenew">'+sel('autoRenew',[{k:'yes',label:'Yes'},{k:'no',label:'No, renew by hand'}])+'</select></label>'+
     '<label class="f span2" id="co_coverWrap">Who covers it<select id="co_coveredBy">'+sel('coveredBy',COST_COVER)+'</select></label>'+
-    '<label class="f" id="co_billWrap">Rebill amount ($)<input type="number" min="0" step="0.01" id="co_billAmount" value="'+esc(c.billAmount===undefined?'':c.billAmount)+'" placeholder="Same as cost"></label>'+
+    '<label class="f" id="co_billWrap">Rebill amount'+moneyIn('id="co_billAmount"', c.billAmount, 'Same as cost')+'</label>'+
     '<label class="f">Paid with<input type="text" id="co_paidWith" value="'+esc(c.paidWith||'')+'" placeholder="Found debit, personal Visa…"></label>'+
     '<label class="f span2">Manage / billing link<input type="url" id="co_manageUrl" value="'+esc(c.manageUrl||'')+'" placeholder="https://"></label>'+
     '<label class="f">Status<select id="co_status">'+sel('status',[{k:'active',label:'Active'},{k:'cancelled',label:'Cancelled'}])+'</select></label>'+
     '<label class="f span3">Notes<textarea id="co_notes" rows="3">'+esc(c.notes||'')+'</textarea></label>'+
     '</div><p class="hint">Don’t store card or account numbers here. “Paid with” is just a label.</p><div class="preview" id="co_preview"></div><p class="err" id="mErr"></p><div class="acts">'+(id?'<button class="btn danger" id="co_del" style="margin-right:auto">Delete</button>':'')+'<button class="btn ghost" data-close>Cancel</button><button class="btn" id="co_save">'+(id?'Save':'Add')+'</button></div>');
   var keys=['name','vendor','category','scope','projectId','amount','cycle','nextDue','autoRenew','coveredBy','billAmount','paidWith','manageUrl','status','notes'];
-  var read=function(){ var o={id:id||''}; keys.forEach(function(k){ o[k]=String($('#co_'+k).value).trim(); }); return o; };
+  var read=function(){ var o={id:id||''}; keys.forEach(function(k){ var el=$('#co_'+k); o[k]=el.classList.contains('money')?moneyVal(el):String(el.value).trim(); }); return o; };
   var paint=function(){
     var x=read(), cl=x.scope==='client';
     $('#co_coverWrap').classList.toggle('hidden', !cl); $('#co_billWrap').classList.toggle('hidden', !cl || x.coveredBy!=='Rebilled to client');

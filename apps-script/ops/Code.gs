@@ -30,9 +30,11 @@ var TAB_PAYMENTS = 'Payments';
 var TAB_HEALTH = 'Health';
 var PAYMENT_FIELDS = ['id', 'projectId', 'date', 'amount', 'method', 'invoice', 'note', 'ts'];
 var HEALTH_FIELDS = ['projectId', 'name', 'url', 'kind', 'ok', 'code', 'detail', 'checkedAt'];
-var SCHEMA_VERSION = '4';
+var SCHEMA_VERSION = '5';
 var FILE_FIELDS = ['id', 'projectId', 'ts', 'kind', 'name', 'date', 'url', 'driveId', 'mime', 'size'];
 var NUMBER_FIELDS = { value: 1, deposit: 1, paid: 1, monthly: 1, amount: 1, buildHrs: 1, editHrs: 1, shelfHrs: 1, priceOverride: 1, monthlyFee: 1, sort: 1, billAmount: 1 };
+// Money columns show as currency in the Sheet ($1,500.00); the other number columns stay plain.
+var MONEY_FIELDS = { value: 1, deposit: 1, paid: 1, monthly: 1, amount: 1, priceOverride: 1, monthlyFee: 1, billAmount: 1 };
 var STAGES = ['lead', 'discussion', 'future', 'contract', 'live', 'closed'];
 
 var MAX_FAILS = 10, LOCK_MINUTES = 15;
@@ -85,7 +87,7 @@ function ensureTab_(ss, name, fields) {
   // Store as plain text so dates/URLs aren't reformatted; money columns stay numeric.
   if (s.getMaxRows() < 500) s.insertRowsAfter(s.getMaxRows(), 500 - s.getMaxRows());
   head.forEach(function (h, i) {
-    s.getRange(2, i + 1, s.getMaxRows() - 1, 1).setNumberFormat(NUMBER_FIELDS[h] ? '0.00' : '@');
+    s.getRange(2, i + 1, s.getMaxRows() - 1, 1).setNumberFormat(MONEY_FIELDS[h] ? '$#,##0.00' : NUMBER_FIELDS[h] ? '0.00' : '@');
   });
   return s;
 }
@@ -344,7 +346,7 @@ function writeObj_(name, obj, allowed) {
   var out = head.map(function (h, i) {
     if (allowed.indexOf(h) < 0 || !(h in obj)) return current[i];
     var v = obj[h];
-    if (NUMBER_FIELDS[h]) return v === '' || v === null || isNaN(Number(v)) ? '' : Number(v);
+    if (NUMBER_FIELDS[h]) { var n = typeof v === 'number' ? v : Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return v === '' || v === null || isNaN(n) ? '' : n; }
     v = String(v === null || v === undefined ? '' : v);
     return /^[=+\-@]/.test(v) ? "'" + v : v; // never let a value become a formula
   });
@@ -552,7 +554,7 @@ function addPayment_(pay) {
     id: newId_('$'), projectId: pay.projectId, date: pay.date || today_(), amount: amt,
     method: pay.method || '', invoice: pay.invoice || '', note: pay.note || '', ts: nowIso_()
   }, PAYMENT_FIELDS);
-  addLog_(pay.projectId, 'payment', 'Payment received: $' + amt.toFixed(2) + (pay.method ? ' via ' + pay.method : '') + (pay.invoice ? ' (invoice ' + pay.invoice + ')' : ''));
+  addLog_(pay.projectId, 'payment', 'Payment received: ' + money_(amt) + (pay.method ? ' via ' + pay.method : '') + (pay.invoice ? ' (invoice ' + pay.invoice + ')' : ''));
   return rec;
 }
 
@@ -693,7 +695,10 @@ function dayDiff_(s) {
   var a = new Date(String(s).slice(0, 10) + 'T12:00:00'), b = new Date(today_() + 'T12:00:00');
   return Math.round((a - b) / 864e5);
 }
-function money_(n) { return '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function money_(n) {
+  var v = Math.round(Number(String(n == null ? '' : n).replace(/[$,]/g, '')) * 100) / 100 || 0;
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+}
 
 function digestData_() {
   var P = readTab_(TAB_PROJECTS), pays = readTab_(TAB_PAYMENTS), health = readTab_(TAB_HEALTH);
@@ -1101,6 +1106,7 @@ function saveOffering_(o) {
   if (!o || !String(o.name || '').trim()) throw new Error('Give the offering a name.');
   if (o.kind && OFFERING_KINDS.indexOf(o.kind) < 0) throw new Error('Type must be Ready-made or Custom.');
   ['buildHrs', 'editHrs', 'shelfHrs', 'priceOverride', 'monthlyFee'].forEach(function (k) {
+    if (typeof o[k] === 'string') o[k] = o[k].replace(/[$,\s]/g, '');
     if (k in o && o[k] !== '' && o[k] !== null && (isNaN(Number(o[k])) || Number(o[k]) < 0)) throw new Error(k + ' must be a number of 0 or more.');
   });
   var obj = Object.assign({}, o, { updated: nowIso_() });
@@ -1178,6 +1184,7 @@ function saveCost_(c) {
   if (c.coveredBy && COST_COVER.indexOf(c.coveredBy) < 0) throw new Error('Unknown "covered by" choice.');
   if (c.scope && ['internal', 'client'].indexOf(c.scope) < 0) throw new Error('Scope must be internal or client.');
   ['amount', 'billAmount'].forEach(function (k) {
+    if (typeof c[k] === 'string') c[k] = c[k].replace(/[$,\s]/g, '');
     if (k in c && c[k] !== '' && c[k] !== null && (isNaN(Number(c[k])) || Number(c[k]) < 0)) throw new Error('Amounts must be 0 or more.');
   });
   var obj = Object.assign({}, c, { updated: nowIso_() });
