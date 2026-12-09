@@ -329,6 +329,45 @@
   @media (max-width:1000px){.pcols{grid-template-columns:1fr}}
   footer.ft{border-top:1px solid var(--line);padding:22px 18px;color:var(--muted);font-size:.85rem;display:flex;gap:12px;align-items:center;justify-content:center}
   footer.ft img{height:24px}
+  /* Shark Tank pitch */
+  .pitch{background:var(--green);color:#f6f4ee;border-radius:16px;padding:20px 18px 18px;margin-bottom:18px;border-top:4px solid var(--tan)}
+  .pitch-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .pitch-head h2{color:#fff;font-size:2rem}
+  .pitch-head .kick{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:.74rem;color:var(--tan)}
+  .pitch .btn.ghost{color:#fff;border-color:rgba(255,255,255,.3)}
+  .pitch .btn.ghost:hover{background:rgba(255,255,255,.08)}
+  .pitch-line{font-size:1.03rem;line-height:1.55;margin:12px 0 14px;color:rgba(255,255,255,.92);max-width:900px}
+  .pitch-line b{color:var(--tan);font-weight:600}
+  .ask{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(201,180,138,.12);border:1.5px solid rgba(201,180,138,.5);border-radius:12px;padding:12px 14px}
+  .ask .big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:2rem;color:var(--tan);line-height:1}
+  .ask .big small{font-size:1.1rem;color:#fff;margin:0 5px;font-weight:600}
+  .ask .meta{font-size:.92rem;color:rgba(255,255,255,.8);margin-top:2px}
+  .ask .info{margin-left:auto}
+  .ask-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;margin-top:12px}
+  @media (max-width:720px){.ask-form{grid-template-columns:1fr 1fr}}
+  .ask-form label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+  .ask-form input{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.25);color:#fff}
+  .ask-form input:focus{outline:2px solid var(--tan);border-color:var(--tan)}
+  .ask-form .btn{align-self:end;background:var(--tan);color:var(--green)}
+  .pgroup{margin-top:16px}
+  .plabel{display:block;font-size:.74rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-bottom:8px}
+  .ptiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  @media (max-width:900px){.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .ptile{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:11px 13px;min-width:0}
+  .ptile .ptl{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+  .ptile .pv{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:2rem;line-height:1.05;color:#fff;margin-top:4px;overflow-wrap:anywhere}
+  .ptile .pv .unit{font-size:1rem;font-weight:600;color:rgba(255,255,255,.7);margin-left:2px}
+  .ptile.key .pv{color:var(--tan)}
+  .ptile .pv .txt{font-size:1.35rem;line-height:1.15;display:block}
+  .ptile .ps{font-size:.82rem;color:rgba(255,255,255,.65);margin-top:2px}
+  .info{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:rgba(255,255,255,.85);font:700 .78rem/1 Georgia,serif;font-style:italic;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;position:relative}
+  .info::after{content:"";position:absolute;inset:-11px}
+  .info:hover,.info[aria-expanded=true]{background:var(--tan);border-color:var(--tan);color:var(--green)}
+  .info:focus-visible{outline:2px solid var(--tan);outline-offset:2px}
+  .tip-pop{position:fixed;z-index:200;display:none;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.3);padding:12px 14px;font-size:.88rem;line-height:1.45;border-top:3px solid var(--tan);max-height:70vh;overflow:auto}
+  .tip-pop b.t{display:block;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;font-size:1.15rem;color:var(--green);margin-bottom:2px}
+  .tip-pop p{margin:6px 0 0}
+  .tip-pop .tk{display:block;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);margin-bottom:1px}
 </style>
 </head>
 <body>
@@ -699,8 +738,252 @@ function renderDash(){
     var gc=$('#goCosts'); if(gc) gc.onclick=function(){ S.view='costs'; $$('#tabs button').forEach(function(x){ x.classList.toggle('on',x.dataset.view==='costs'); }); render(); window.scrollTo(0,0); };
   },0);
 
-  return kpis+'<div class="cols2"><div>'+attHtml+dueHtml+srcHtml+'</div><div>'+hHtml+costHtml+recHtml+stageRow+'</div></div>';
+  return renderPitch()+kpis+'<div class="cols2"><div>'+attHtml+dueHtml+srcHtml+'</div><div>'+hHtml+costHtml+recHtml+stageRow+'</div></div>';
 }
+
+/* ================= Shark Tank pitch ================= */
+var PITCH_KEY='herdPitch', TIPS={}, PITCH_EDIT=false;
+function pitchGet(){ try{ return JSON.parse(localStorage.getItem(PITCH_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function pitchSet(o){ try{ localStorage.setItem(PITCH_KEY, JSON.stringify(o)); }catch(e){} }
+function pnum(v){ var n=parseFloat(String(v==null?'':v).replace(/[$,%\s]/g,'')); return isNaN(n)?null:n; }
+function mshort(n){ var a=Math.abs(n), s=n<0?'−$':'$'; if(a>=1e6) return s+(a/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'')+'M'; if(a>=1e4) return s+Math.round(a/1e3)+'K'; return s+Math.round(a).toLocaleString('en-US'); }
+function mult(n){ return (n>=10?Math.round(n):n.toFixed(1).replace(/\.0$/,''))+'×'; }
+function yrsFmt(n){ return (n>=10?Math.round(n).toLocaleString('en-US'):n.toFixed(1).replace(/\.0$/,''))+' yrs'; }
+function pctf(n){ return Math.round(n*100)+'%'; }
+function plural(n,w){ return n+' '+w+(n===1?'':'s'); }
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function mLab(k){ return MON[+k.slice(5,7)-1]+' '+k.slice(0,4); }
+function mSpan(a,b){ var out=[], y=+a.slice(0,4), m=+a.slice(5,7); while(true){ var k=y+'-'+String(m).padStart(2,'0'); if(k>b||out.length>240) break; out.push(k); m++; if(m>12){ m=1; y++; } } return out; }
+function tipHtml(title,t){ return '<b class="t">'+title+'</b>'+(t.what?'<p>'+t.what+'</p>':'')+(t.how?'<p><span class="tk">How it’s figured</span>'+t.how+'</p>':'')+(t.why?'<p><span class="tk">Why the Sharks ask</span>'+t.why+'</p>':''); }
+function infoBtn(key,label){ return '<button type="button" class="info" data-tip="'+key+'" aria-label="About '+label+'" aria-expanded="false">i</button>'; }
+function ptile(key,label,value,sub,tip,isKey){ TIPS[key]=tipHtml(label,tip); return '<div class="ptile'+(isKey?' key':'')+'"><div class="ptl"><span>'+label+'</span>'+infoBtn(key,label)+'</div><div class="pv">'+value+'</div>'+(sub?'<div class="ps">'+sub+'</div>':'')+'</div>'; }
+function pgroup(title,tiles){ return '<div class="pgroup"><span class="plabel">'+title+'</span><div class="ptiles">'+tiles+'</div></div>'; }
+
+function renderPitch(){
+  TIPS={};
+  var P=pitchGet(), t=todayStr(), thisM=t.slice(0,7), yr=t.slice(0,4);
+  var C=S.projects.filter(function(p){ return typeOf(p)==='client'; });
+  var won=function(p){ return p.stage==='contract'||p.stage==='live'||isWonDone(p)||(p.stage==='closed'&&!!p.contractDate); };
+  var W=C.filter(won);
+  var lost=C.filter(function(p){ return p.stage==='closed'&&!won(p); });
+  var openP=C.filter(function(p){ return p.stage==='lead'||p.stage==='discussion'||p.stage==='future'; });
+  var wonDate=function(p){ return String(p.contractDate||p.deliveredDate||p.firstContact||'').slice(0,10); };
+  var starts=W.map(wonDate).concat(C.map(function(p){ return String(p.firstContact||'').slice(0,10); })).filter(Boolean).sort();
+  var start=starts[0]||t, startM=start.slice(0,7);
+  var months=mSpan(startM,thisM), monthsOpen=months.length;
+  var full=months.filter(function(k){ return k<thisM; }).slice(-12);
+
+  // sales
+  var booked=W.reduce(function(s,p){ return s+num(p.value); },0);
+  var paidDeals=W.filter(function(p){ return num(p.value)>0; });
+  var collected=C.reduce(function(s,p){ return s+paidFor(p); },0);
+  var toCollect=W.reduce(function(s,p){ return s+Math.max(0,num(p.value)-paidFor(p)); },0);
+  var recurring=W.filter(function(p){ return p.stage==='contract'||p.stage==='live'; });
+  var mrr=recurring.reduce(function(s,p){ return s+num(p.monthly); },0), arr=mrr*12;
+  var mrrN=recurring.filter(function(p){ return num(p.monthly)>0; }).length;
+  var bookedByM={}; W.forEach(function(p){ var k=wonDate(p).slice(0,7); if(k) bookedByM[k]=(bookedByM[k]||0)+num(p.value); });
+  var oneTimeAvg=full.length? full.reduce(function(s,k){ return s+(bookedByM[k]||0); },0)/full.length : (bookedByM[thisM]||0);
+  var runRate=oneTimeAvg*12+arr;
+  var ytd=W.filter(function(p){ return wonDate(p).slice(0,4)===yr; }).reduce(function(s,p){ return s+num(p.value); },0);
+  var pipeV=openP.reduce(function(s,p){ return s+num(p.value); },0), pipePriced=openP.filter(function(p){ return num(p.value)>0; }).length;
+
+  // costs + profit
+  var ours=S.costs.filter(function(c){ return costActive(c)&&costOurs(c); });
+  var burn=ours.reduce(function(s,c){ return s+costMonthly(c); },0);
+  var costStart=(S.costs.map(function(c){ return String(c.created||'').slice(0,7); }).filter(Boolean).sort()[0])||thisM;
+  var costMonths=mSpan(costStart<startM?costStart:startM, thisM).length;
+  var spent=burn*costMonths;
+  var mktCosts=S.costs.filter(function(c){ return costActive(c)&&/market|advert|\bads?\b|promo|sponsor/i.test((c.category||'')+' '+(c.name||'')); });
+  var mktAuto=mktCosts.reduce(function(s,c){ return s+costMonthly(c)*costMonths; },0);
+  var profit=collected-spent;
+  var margin=collected>0? profit/collected : null;
+  var annualProfit=runRate-burn*12;
+  var coverage=burn>0? mrr/burn : null;
+
+  // customers
+  var decided=W.length+lost.length, winRate=decided? W.length/decided : null;
+  var avgDeal=paidDeals.length? paidDeals.reduce(function(s,p){ return s+num(p.value); },0)/paidDeals.length : 0;
+  var cyc=W.filter(function(p){ return p.firstContact&&p.contractDate&&p.contractDate>=p.firstContact; }).map(function(p){ return Math.round((new Date(p.contractDate+'T12:00:00')-new Date(String(p.firstContact).slice(0,10)+'T12:00:00'))/864e5); });
+  var avgCyc=cyc.length? cyc.reduce(function(a,b){ return a+b; },0)/cyc.length : null;
+  var src={}; C.forEach(function(p){ var k=p.source||'Unknown'; src[k]=(src[k]||0)+1; });
+  var topSrc=Object.keys(src).sort(function(a,b){ return src[b]-src[a]; })[0];
+  var mktIn=pnum(P.mkt); var mkt=(mktIn==null?null:mktIn); var mktTot=mkt==null&&!mktAuto?null:(mkt||0)+mktAuto;
+  var cac=mktTot!=null&&W.length? mktTot/W.length : null;
+  var yrValue=W.length? (booked+arr)/W.length : 0;
+
+  // the ask
+  var ask=pnum(P.ask), eq=pnum(P.eq), val=ask&&eq? ask/(eq/100) : null;
+  var own=P.own||'Levi 60% · Rachel 40%';
+  var startTxt=MON[+start.slice(5,7)-1]+' '+start.slice(0,4);
+
+  var line='The Herd Co builds websites, apps, and AI assistants for small teams stretched thin. '+
+    'Since <b>'+startTxt+'</b> we’ve won <b>'+plural(W.length,'client')+'</b>'+(paidDeals.length?' ('+paidDeals.length+' paid)':'')+' and booked <b>'+money(booked)+'</b>'+(mrr?', plus <b>'+money(mrr)+'/mo</b> in recurring fees':'')+'. '+
+    (openP.length?'There are <b>'+plural(openP.length,'more deal')+'</b> in the pipeline'+(pipeV?' worth at least <b>'+money(pipeV)+'</b>':'')+'. ':'')+
+    (winRate!=null&&winRate>=0.4?'We win <b>'+pctf(winRate)+'</b> of the deals that reach a decision. ':'')+
+    (topSrc&&topSrc!=='Unknown'&&src[topSrc]/C.length>=0.5?'<b>'+pctf(src[topSrc]/C.length)+'</b> of our clients come from '+(/friend|network|referr|repeat/i.test(topSrc)?'referrals and our network, so we’ve spent almost nothing to win them':esc(topSrc.toLowerCase()))+'. ':'')+
+    (val?'We’re asking <b>'+mshort(ask)+' for '+eq+'%</b> of the company.':'');
+
+  var askHtml='<div class="ask">'+(val?'<div><div class="big">'+mshort(ask)+'<small>for</small>'+eq+'%</div><div class="meta">Values Herd Co at <b>'+mshort(val)+'</b>'+(runRate?' · '+mult(val/runRate)+' annual run rate':'')+'</div><div class="meta">Owned by '+esc(own)+'</div></div>'
+    :'<div><div class="big" style="font-size:1.5rem">Set your ask</div><div class="meta">How much you’d ask for, and for what % of Herd Co. Tap Edit.</div><div class="meta">Owned by '+esc(own)+'</div></div>')+infoBtn('ask','the ask')+'</div>';
+  TIPS.ask=tipHtml('The ask',{
+    what:'The money you want from a Shark and the share of Herd Co Indy LLC you’d give for it, e.g. “$50,000 for 10%.”',
+    how:'Ask ÷ equity % = the valuation you’re claiming.'+(val?' Here: '+money(ask)+' ÷ '+eq+'% = '+money(Math.round(val))+'.':' Set both with Edit; they’re saved on this device.'),
+    why:'It’s the first thing they compare to your numbers. A valuation many times your sales needs a big growth story. They’ll also ask who owns what today (set under Edit); a deal dilutes each owner proportionally.'
+  });
+  var form=PITCH_EDIT?'<form class="ask-form" id="askForm">'+
+    '<label>Ask ($)<input id="pAsk" inputmode="decimal" value="'+esc(P.ask||'')+'" placeholder="50000"></label>'+
+    '<label>Equity (%)<input id="pEq" inputmode="decimal" value="'+esc(P.eq||'')+'" placeholder="10"></label>'+
+    '<label>Marketing spent to date ($)<input id="pMkt" inputmode="decimal" value="'+esc(P.mkt==null?'':P.mkt)+'" placeholder="0"></label>'+
+    '<label>Who owns it<input id="pOwn" value="'+esc(own)+'"></label>'+
+    '<button class="btn" type="submit">Save</button></form>':'';
+
+  var sales='';
+  sales+=ptile('booked','Booked revenue',money(booked),plural(W.length,'client')+' won · '+paidDeals.length+' paid',{
+    what:'Total contract value of every client project Herd Co has won since '+startTxt+'.',
+    how:'Sum of Value on client projects that are under contract, live, or closed as won ('+W.length+' projects). '+(W.length-paidDeals.length)+' of them were built at no charge (early portfolio and friends work), so they count as clients but add $0.',
+    why:'“What are your sales?” For a services business, booked contracts show what customers have agreed to pay.'
+  },true);
+  sales+=ptile('cash','Cash collected',money(collected),toCollect?money(toCollect)+' still to collect':'nothing outstanding',{
+    what:'Money that has actually landed in the bank from clients.',
+    how:'Sum of recorded payments on client projects (or the Paid field where no payments are logged). Outstanding = booked value minus what’s been paid.',
+    why:'Sharks trust cash over contracts. A big gap between booked and collected is a red flag.'
+  });
+  sales+=ptile('mrr','Recurring revenue',money(mrr)+'<span class="unit">/mo</span>',mrr?money(arr)+' a year (ARR) · '+plural(mrrN,'client'):'no monthly fees yet',{
+    what:'Monthly recurring revenue (MRR): maintenance and hosting fees clients pay every month. ARR is MRR × 12.',
+    how:'Sum of the Monthly field on client projects that are under contract or live.',
+    why:'Recurring revenue is the most valuable kind; Sharks pay a much higher multiple for it than for one-off builds.'
+  });
+  sales+=ptile('run','Annual run rate',money(Math.round(runRate)),money(Math.round(oneTimeAvg))+'/mo builds + ARR',{
+    what:'Where a year of revenue lands if the current pace continues. This is your forward-looking projection.',
+    how:'Average new booked value per complete month (last '+plural(full.length||1,'month')+', '+money(Math.round(oneTimeAvg))+'/mo) × 12, plus ARR ('+money(arr)+').',
+    why:'Herd Co is young, so Sharks will judge the valuation against the run rate rather than past sales.'
+  });
+
+  var grow='';
+  grow+=ptile('pipe','Pipeline',plural(openP.length,'deal'),pipeV?money(pipeV)+' priced · '+pipePriced+' with a quote':'not priced yet',{
+    what:'Leads and deals in discussion that haven’t closed yet.',
+    how:'Client projects in Lead, In discussion, or Future. Value only counts deals with a quote entered, so the real potential is higher.',
+    why:'Shows demand ahead of revenue. They’ll ask how many of these you expect to close.'
+  });
+  grow+=ptile('ytd',yr+' bookings',money(ytd),'new contracts this year',{
+    what:'Contract value won so far this calendar year.',
+    how:'Sum of Value for won client projects with a contract (or delivery) date in '+yr+'.',
+    why:'“What will you do this year, and next?”'
+  });
+  grow+=ptile('win','Close rate',winRate==null?'—':pctf(winRate),W.length+' won of '+decided+' decided',{
+    what:'Of the deals that reached a yes or no, how many you won.',
+    how:'Won client projects ÷ (won + closed-not-won). Open leads aren’t counted.',
+    why:'Shows the offer sells. Combined with the pipeline, it tells them what revenue is coming.'
+  });
+  grow+=ptile('cycle','Sales cycle',avgCyc==null?'—':Math.round(avgCyc)+' days','first contact → contract',{
+    what:'How long it takes to turn a lead into a signed contract.',
+    how:avgCyc==null?'Needs First contact and Contract dates on won projects.':'Average of '+plural(cyc.length,'won project')+' with both dates.',
+    why:'Shorter cycles mean cash comes in faster and you can grow without more salespeople.'
+  });
+  var prof='';
+  prof+=ptile('profit','Net profit',money(Math.round(profit)),'est. since '+mLab(costStart<startM?costStart:startM),{
+    what:'Cash collected minus what Herd Co has spent to run.',
+    how:money(collected)+' collected − '+money(Math.round(spent))+' in costs ('+money(Math.round(burn))+'/mo of active costs × '+plural(costMonths,'month')+'). It’s an estimate built from the Costs tab, so add one-time expenses there to sharpen it.',
+    why:'“Are you profitable?” This is the number they actually invest in.'
+  },true);
+  prof+=ptile('margin','Net margin',margin==null?'—':pctf(margin),margin==null?'needs collected revenue':'profit ÷ cash collected',{
+    what:'How many cents of every dollar collected Herd Co keeps.',
+    how:margin==null?'Shows once client payments are recorded.':money(Math.round(profit))+' ÷ '+money(collected)+'.',
+    why:'Software-style businesses are expected to have high margins. It’s a big part of why they get higher valuations.'
+  });
+  prof+=ptile('burn','Monthly costs',money(Math.round(burn*100)/100)+'<span class="unit">/mo</span>',money(Math.round(burn*12))+' a year',{
+    what:'Burn: what it costs to keep the lights on each month (software, domains, and other active costs Herd Co pays).',
+    how:'Active costs on the Costs tab converted to a monthly amount (annual ÷ 12, etc.). Client-paid costs are left out. '+plural(ours.length,'cost')+' counted.',
+    why:'Low overhead means a Shark’s money goes to growth, not to keeping the doors open.'
+  });
+  prof+=ptile('cover','Costs covered by MRR',coverage==null?'—':pctf(coverage),coverage==null?'':(coverage>=1?'recurring fees cover all overhead':'need '+money(Math.max(0,Math.ceil(burn-mrr)))+'/mo more'),{
+    what:'How much of the monthly overhead your recurring fees already pay for.',
+    how:money(mrr)+' MRR ÷ '+money(Math.round(burn*100)/100)+' monthly costs.',
+    why:'At 100%+ the business can’t lose money even in a month with no new builds. That’s a safety net Sharks like.'
+  });
+
+  var cus='';
+  cus+=ptile('deal','Avg deal size',money(Math.round(avgDeal)),'per paid project',{
+    what:'What a typical paying client signs for.',
+    how:'Booked value ÷ '+plural(paidDeals.length,'paid project')+' (no-charge builds left out).',
+    why:'Average deal × deals per month = revenue. They’ll ask how you raise each one.'
+  });
+  cus+=ptile('src','Top lead source',topSrc?'<span class="txt">'+esc(topSrc)+'</span>':'—',topSrc?pctf(src[topSrc]/C.length)+' of clients':'',{
+    what:'Where most of your clients come from.',
+    how:'The Source field on client projects: '+Object.keys(src).sort(function(a,b){ return src[b]-src[a]; }).map(function(k){ return esc(k)+' '+src[k]; }).join(', ')+'.',
+    why:'“How do you get customers?” Referrals are cheap but hard to scale; they’ll want to know your plan beyond your network.'
+  });
+  cus+=ptile('cac','Cost to get a client',cac==null?'—':money(Math.round(cac)),cac==null?'add marketing spend in Edit':(cac>0?'LTV : CAC '+(yrValue/cac).toFixed(1)+' : 1':'no marketing spend'),{
+    what:'Customer acquisition cost (CAC): marketing dollars spent per client won.',
+    how:(mktTot==null?'Enter total marketing spend with Edit (ads, events, printing). ':'Marketing spend '+(mkt?money(mkt)+' entered':'')+(mktAuto?(mkt?' + ':'')+money(Math.round(mktAuto))+' from marketing costs on the Costs tab':'')+' ')+'÷ '+plural(W.length,'client')+' won.',
+    why:'One of the Sharks’ favorite questions, especially now that paid ads are starting. The LTV : CAC ratio underneath compares it with first-year value; 3 : 1 or better means marketing pays for itself.'
+  });
+  cus+=ptile('ltv','First-year value',money(Math.round(yrValue)),'per client · LTV',{
+    what:'Lifetime value (LTV), first-year version: what an average client is worth in year one.',
+    how:'(Booked '+money(booked)+' + a year of recurring fees '+money(arr)+') ÷ '+plural(W.length,'client')+'. Clients who renew are worth more every year after.',
+    why:'Compared against CAC. A common rule of thumb is LTV at least 3× CAC.'
+  });
+
+  var vals='';
+  vals+=ptile('val','Valuation',val?mshort(val):'—',val?mshort(ask)+' ÷ '+eq+'%':'set your ask',{
+    what:'What your ask says Herd Co is worth.',
+    how:val?money(ask)+' ÷ '+eq+'% = '+money(Math.round(val))+'.':'Ask ÷ equity %. Set both with Edit.',
+    why:'They’ll immediately compare it with your revenue and profit.'
+  },true);
+  vals+=ptile('xRun','× Run rate',val&&runRate?mult(val/runRate):'—','annual run rate',{
+    what:'Valuation as a multiple of a year of revenue at today’s pace.',
+    how:val&&runRate?mshort(val)+' ÷ '+money(Math.round(runRate))+'.':'Needs an ask and a run rate.',
+    why:'“So you’re valuing the company at '+(val&&runRate?mult(val/runRate):'X times')+' sales?” Agencies usually sell for low multiples; recurring revenue earns higher ones.'
+  });
+  vals+=ptile('xArr','× ARR',val&&arr?mult(val/arr):'—',arr?'ARR '+money(arr):'no recurring revenue yet',{
+    what:'Valuation as a multiple of annual recurring revenue.',
+    how:val&&arr?mshort(val)+' ÷ '+money(arr)+' ARR.':'Needs an ask and monthly fees on live projects.',
+    why:'How software businesses get valued. Growing ARR is the strongest argument for a high valuation.'
+  });
+  vals+=ptile('payback','Payback',val&&annualProfit>0?yrsFmt(ask/(annualProfit*eq/100)):'—',annualProfit>0?'profit at run rate '+mshort(annualProfit)+'/yr':'needs positive profit',{
+    what:'How long until the Shark earns back their money from their share of profit at today’s pace.',
+    how:val&&annualProfit>0?money(ask)+' ÷ ('+money(Math.round(annualProfit))+' × '+eq+'%). Profit at run rate = run rate − a year of costs.':'Needs an ask and positive run-rate profit.',
+    why:'When payback is long, expect counteroffers with royalties or more equity.'
+  });
+
+  setTimeout(function(){
+    var b=$('#askEdit'); if(b) b.onclick=function(){ PITCH_EDIT=!PITCH_EDIT; render(); if(PITCH_EDIT&&$('#pAsk')) $('#pAsk').focus(); };
+    var f=$('#askForm'); if(f) f.onsubmit=function(e){ e.preventDefault(); pitchSet({ask:$('#pAsk').value.trim(), eq:$('#pEq').value.trim(), mkt:$('#pMkt').value.trim(), own:$('#pOwn').value.trim()}); PITCH_EDIT=false; render(); toast('Pitch saved on this device'); };
+  },0);
+
+  return '<section class="pitch"><div class="pitch-head"><div><div class="kick">How we’d pitch it in the Tank</div><h2>The Pitch</h2></div>'+
+    '<button class="btn ghost sm" type="button" id="askEdit">'+(PITCH_EDIT?'Close':'Edit ask')+'</button></div>'+
+    '<p class="pitch-line">'+line+'</p>'+askHtml+form+
+    pgroup('Sales',sales)+pgroup('Growth',grow)+pgroup('Profit',prof)+pgroup('Customers',cus)+pgroup('Valuation math',vals)+'</section>';
+}
+
+/* info-icon popovers: hover on desktop, tap on phones, focus for keyboard */
+var TIP={el:null,owner:null};
+var canHover=window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+function tipEl(){ if(!TIP.el){ TIP.el=document.createElement('div'); TIP.el.className='tip-pop'; TIP.el.id='tipPop'; TIP.el.setAttribute('role','tooltip'); document.body.appendChild(TIP.el); } return TIP.el; }
+function showTip(btn){
+  var e=tipEl(); if(TIP.owner&&TIP.owner!==btn) TIP.owner.setAttribute('aria-expanded','false');
+  e.innerHTML=TIPS[btn.dataset.tip]||''; e.style.display='block'; TIP.owner=btn;
+  btn.setAttribute('aria-expanded','true'); btn.setAttribute('aria-describedby','tipPop');
+  var r=btn.getBoundingClientRect(), w=Math.min(330,window.innerWidth-24);
+  e.style.width=w+'px'; e.style.left=Math.min(Math.max(12,r.left+r.width/2-w/2),window.innerWidth-w-12)+'px';
+  var h=e.offsetHeight, top=r.bottom+8; if(top+h>window.innerHeight-12&&r.top-h-8>12) top=r.top-h-8;
+  e.style.top=Math.max(12,top)+'px';
+}
+function hideTip(){ if(TIP.el) TIP.el.style.display='none'; if(TIP.owner){ TIP.owner.setAttribute('aria-expanded','false'); TIP.owner.removeAttribute('aria-describedby'); } TIP.owner=null; }
+document.addEventListener('mouseover',function(e){ if(!canHover) return; var b=e.target.closest&&e.target.closest('.info'); if(b) showTip(b); });
+document.addEventListener('mouseout',function(e){ if(!canHover) return; var b=e.target.closest&&e.target.closest('.info'); if(b&&TIP.owner===b&&!(e.relatedTarget&&b.contains(e.relatedTarget))) hideTip(); });
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('.info');
+  if(b){ e.preventDefault(); if(TIP.owner===b&&!canHover) hideTip(); else showTip(b); return; }
+  if(!(e.target.closest&&e.target.closest('.tip-pop'))) hideTip();
+});
+document.addEventListener('focusin',function(e){ if(e.target.classList&&e.target.classList.contains('info')&&e.target.matches(':focus-visible')) showTip(e.target); });
+document.addEventListener('focusout',function(e){ if(e.target===TIP.owner&&canHover) hideTip(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') hideTip(); });
+window.addEventListener('scroll',function(e){ if(TIP.el&&(e.target===TIP.el||TIP.el.contains(e.target))) return; hideTip(); },true);
+window.addEventListener('resize',hideTip);
+
 function runChecks(){
   var b=$('#runChecks'); if(b){ b.disabled=true; b.textContent='Checking…'; }
   api('runHealth').then(function(j){ S.health=j.health||[]; S.settings.lastHealth=new Date().toISOString(); render(); var bad=S.health.filter(function(h){ return h.ok==='no'; }).length; toast(bad?bad+' check(s) failing':'All '+S.health.length+' checks passing', !!bad); })
