@@ -330,7 +330,7 @@
   footer.ft{border-top:1px solid var(--line);padding:22px 18px;color:var(--muted);font-size:.85rem;display:flex;gap:12px;align-items:center;justify-content:center}
   footer.ft img{height:24px}
   /* Shark Tank pitch */
-  .pitch{background:var(--green);color:#f6f4ee;border-radius:16px;padding:20px 18px 18px;margin-bottom:18px;border-top:4px solid var(--tan)}
+  .pitch{background:var(--green);color:#f6f4ee;border-radius:16px;padding:20px 18px 18px;margin-top:18px;border-top:4px solid var(--tan)}
   .pitch-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .pitch-head h2{color:#fff;font-size:2rem}
   .pitch-head .kick{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:.74rem;color:var(--tan)}
@@ -738,7 +738,7 @@ function renderDash(){
     var gc=$('#goCosts'); if(gc) gc.onclick=function(){ S.view='costs'; $$('#tabs button').forEach(function(x){ x.classList.toggle('on',x.dataset.view==='costs'); }); render(); window.scrollTo(0,0); };
   },0);
 
-  return renderPitch()+kpis+'<div class="cols2"><div>'+attHtml+dueHtml+srcHtml+'</div><div>'+hHtml+costHtml+recHtml+stageRow+'</div></div>';
+  return kpis+'<div class="cols2"><div>'+attHtml+dueHtml+srcHtml+'</div><div>'+hHtml+costHtml+recHtml+stageRow+'</div></div>'+renderPitch();
 }
 
 /* ================= Shark Tank pitch ================= */
