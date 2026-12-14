@@ -135,7 +135,7 @@ body.redit #bar,body.redit #mode{display:none}body.redit #rbar{display:block}
   <label for="from">My section starts at</label><select id="from"></select>
   <label for="to">…and ends at</label><select id="to"></select>
   <p class="note">Several volunteers? Split the course here so each phone only shows its own signs.</p>
-  <h2 style="margin-top:12px">Sign codes</h2><div class="leg" id="legend"></div>
+  <h2 style="margin-top:12px">Sign codes</h2><div class="leg" id="legend"></div><p class="note" id="shnote" hidden><span style="display:inline-block;width:28px;height:6px;border-radius:3px;background:#8A9096;vertical-align:middle;margin-right:8px"></span>Gray line: shared with a shorter course. That crew puts up those signs, so there are no pins on it here.</p>
   <h2>Test at home</h2>
   <p class="note">Drag to fake your position along the course and check the alerts.</p>
   <input type="range" id="sim" min="0" step="0.01" value="0" aria-label="Test position in miles"><div class="note" id="simv">Off — using real GPS</div>
@@ -206,6 +206,8 @@ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 
 const lines=[L.polyline(pts,{color:'#1D2F40',weight:10,opacity:.55}),L.polyline(pts,{color:'#F9BE7A',weight:7}),L.polyline(pts,{color:'#BB563A',weight:4})];lines.forEach(l=>l.addTo(map));
 const redrawLine=()=>lines.forEach(l=>l.setLatLngs(pts));
+const shared=(DATA.shared&&!store.get('route',null))?DATA.shared:[];
+shared.forEach(([a,b,nm])=>L.polyline(pts.slice(a,b+1),{color:'#8A9096',weight:8,opacity:1}).bindPopup('Shared with the '+esc(nm)+(nm.includes(' and ')?' courses':' course')+'. That crew puts up these signs.').addTo(map));
 DATA.info.forEach(p=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:'<div class="info">i</div>',iconSize:[18,18]})}).bindPopup('<b>'+esc(p.name)+'</b><br>'+esc(p.txt)).addTo(map));
 const me=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20]}),zIndexOffset:1000});
 const cross=L.marker(map.getCenter(),{icon:L.divIcon({className:'',html:'<div style="font:32px sans-serif;color:#BB563A;margin:-8px 0 0 -4px">+</div>'}),interactive:false});
@@ -244,9 +246,12 @@ function fmt(m){return m<0.1?Math.round(m*5280/10)*10+' ft':m.toFixed(1)+' mi'}
 function card(){
   const s=next(),c=$('card'),a=mine();
   const left=a.filter(x=>!done[mode][x.id]).length;
-  if(!s){$('cap').textContent='';$('badge').innerHTML=SV('<path d="M5 12.5l4.5 4.5L19 7"/>',40);$('nt').textContent='';$('cnt').hidden=true;$('what').textContent=left?'Next sign is behind you':'All done!';$('sub').textContent=left?left+' signs not checked off — see the list':a.length+' signs '+(mode==='up'?'placed':'picked up');$('dist').innerHTML='';c.classList.remove('near');return}
+  if(!s){const sh2=prog!=null&&shared.find(([a,b])=>prog>=cum[a]&&prog<=cum[b]);
+    if(sh2&&left){$('cap').textContent='';$('cnt').hidden=true;$('badge').innerHTML=SV('<path d="M5 12.5l4.5 4.5L19 7"/>',40);$('what').textContent='No more signs ahead';$('sub').textContent='Rest of the way is the '+sh2[2]+(sh2[2].includes(' and ')?' courses':' course');$('nt').textContent=left+' sign'+(left>1?'s':'')+' behind you not checked off';$('dist').innerHTML='';c.classList.remove('near');return}
+    $('cap').textContent='';$('badge').innerHTML=SV('<path d="M5 12.5l4.5 4.5L19 7"/>',40);$('nt').textContent='';$('cnt').hidden=true;$('what').textContent=left?'Next sign is behind you':'All done!';$('sub').textContent=left?left+' signs not checked off — see the list':a.length+' signs '+(mode==='up'?'placed':'picked up');$('dist').innerHTML='';c.classList.remove('near');return}
   const name=CODES[s.code]?.[0]||s.code;
-  $('badge').innerHTML=ico(s.code);$('nt').textContent=s.note||'';$('cnt').hidden=!(s.n>1);$('cnt').textContent='×'+s.n;
+  $('badge').innerHTML=ico(s.code);$('nt').textContent=s.note||'';
+  const sh=prog!=null&&shared.find(([a,b])=>prog>=cum[a]&&prog<=cum[b]);if(sh)$('nt').textContent='You\u2019re on the '+sh[2]+(sh[2].includes(' and ')?' courses':' course')+' here. That crew signs it.';$('cnt').hidden=!(s.n>1);$('cnt').textContent='×'+s.n;
   const cau=/^C[LRS]$/.test(s.code);$('cap').textContent=(mode==='down'?'Pick up · ':'')+(cau?'Caution':'');$('what').textContent=cau?name.replace('Caution ','').replace(/^./,x=>x.toUpperCase()):name;
   $('sub').textContent='Mile '+s.mi.toFixed(1)+' · '+left+' left';
   if(prog!=null){const d=Math.abs(s.mi-prog);$('dist').innerHTML=fmt(d)+'<span>'+(d<0.1?'you\'re here':'ahead')+'</span>';
@@ -339,6 +344,7 @@ $('rEdit').onclick=()=>{redit=true;follow=false;$('bMe').style.background='';doc
 $('rDone').onclick=()=>{redit=false;document.body.classList.remove('redit');handles.clearLayers();toast('Route line saved')};
 $('rUndo').onclick=()=>{if(!undo.length)return toast('Nothing to undo');pts=undo.pop();redrawLine();saveRoute()};
 $('rOrig').onclick=()=>{if($('rOrig').dataset.sure){snapshot();pts=DATA.pts.map(p=>p.slice());try{localStorage.removeItem(PFX+'route')}catch(e){};redrawLine();recum();saveRoute();try{localStorage.removeItem(PFX+'route')}catch(e){};delete $('rOrig').dataset.sure;$('rOrig').textContent='Go back to the original route line';toast('Original route restored')}else{$('rOrig').dataset.sure=1;$('rOrig').textContent='Tap again to undo all line changes'}};
+$('shnote').hidden=!shared.length;
 $('rname').textContent=DATA.name+' course · '+DATA.mi+' miles';
 let isSat=false;$('satBtn').onclick=()=>{isSat=!isSat;if(isSat){map.removeLayer(street);sat.addTo(map)}else{map.removeLayer(sat);street.addTo(map)}$('satBtn').textContent=isSat?'Street map view':'Satellite view';open(null)};
 $('switch').onclick=()=>{try{localStorage.removeItem('db-route')}catch(e){};location.hash='';location.reload()};
