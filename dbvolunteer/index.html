@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#263B4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dust Bowl volunteers · Course marking</title>
+<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
+<meta name="claude:search" content="A phone map for volunteers marking a gravel bike race course. It follows the volunteer's GPS along the route, shows the next sign to put up with its code and how far away it is, chimes on arrival, and keeps a checklist for setup and pickup. Like a turn-by-turn cue sheet for course marshals.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Special+Elite&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#263B4F;--navy2:#1D2F40;--rust:#BB563A;--rustbtn:#B04E33;--peach:#F9BE7A;--paper:#F3F2EF;--ink:#1F2B36;--mute:#4F5A63;--line:#D3D5D7;--green:#2E7D4F;--earth:var(--navy);--amber:var(--peach);--red:var(--rust)}
+.concrete{background-color:#B2B6B9;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");color:#1B1F22}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--earth)}
+button,select,input,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:6px;min-height:44px;padding:0 14px;font-weight:600}
+button:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#map{position:fixed;inset:0}
+.h{font-family:"Zilla Slab",Georgia,serif;font-weight:700;line-height:1.02}
+.tw{font-family:"Special Elite","Courier New",monospace;font-weight:400;text-transform:uppercase}
+#mUp.on,#mDown.on{background:var(--rustbtn)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<style>
+#pick{position:fixed;inset:0;z-index:2000;background:var(--navy);color:#fff;overflow:auto;display:none;padding:calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 20px)}
+#pick .in{max-width:520px;margin:0 auto;display:flex;flex-direction:column;min-height:100%}
+#pick img{width:118px;height:auto;align-self:center;filter:drop-shadow(0 10px 20px #0006)}
+#pick h1{font:400 32px/1.05 "Special Elite","Courier New",monospace;text-transform:uppercase;text-align:center;margin:18px 0 6px;color:var(--peach)}
+#pick p.q{text-align:center;color:#DCE3E9;margin:0 0 20px}
+.rc{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:#fff;color:var(--navy2);border-radius:10px;border-left:8px solid var(--rust);padding:16px 18px;margin-bottom:12px;min-height:76px}
+.rc b{font:700 30px/1 "Zilla Slab",Georgia,serif}.rc span{font-size:14px;color:var(--mute);text-align:right}
+.ft{margin-top:auto;padding-top:24px;text-align:center;font-size:13px;color:#B6BEC5}.ft a{color:#DCE3E9}
+.sheet .ft{color:var(--mute)}.sheet .ft a{color:var(--navy)}
+</style>
+<div id="pick"><div class="in">
+  <img src="logo.png" alt="Dust Bowl presented by Zipp">
+  <h1>Course marking</h1>
+  <p class="q">Which course are you marking?</p>
+  <div id="rlist"></div>
+  <p class="ft"><a href="https://herdcoindy.com">© 2026 Herd Co Indy LLC</a> · Greenwood / Indianapolis, Indiana</p>
+</div></div>
+
+<style>
+#top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;z-index:1000;pointer-events:none}
+#card{pointer-events:auto;display:flex;gap:12px;align-items:center;background:var(--navy);color:#fff;border-radius:10px;border-bottom:5px solid var(--rust);padding:10px 12px;box-shadow:0 6px 20px #0006;max-width:640px;margin:0 auto}
+#card.near{background:var(--peach);color:var(--navy2);border-bottom-color:var(--rust);animation:pulse 1s ease-in-out 3}
+@keyframes pulse{50%{transform:scale(1.03)}}
+#badge{flex:none;width:72px;height:72px;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);display:grid;place-items:center;font-size:28px;background:var(--rust);color:var(--peach);position:relative}
+#bw{position:relative;flex:none}
+#bw small{position:absolute;right:-8px;bottom:-4px;background:var(--peach);color:var(--navy2);font:700 15px Inter,sans-serif;border-radius:99px;padding:1px 8px;border:2px solid var(--navy)}
+#what{font-size:25px}
+#card.near #sub{color:var(--navy2)}
+#sub{font-size:14px;color:#DCE3E9;margin-top:3px}
+#dist{font-size:30px;line-height:1;margin-left:auto;text-align:right;flex:none}
+#dist span{display:block;font:400 13px "Special Elite",monospace;text-transform:uppercase;opacity:.85;margin-top:4px}
+#warn{pointer-events:auto;display:none;margin:6px auto 0;max-width:640px;background:var(--rustbtn);color:#fff;border-radius:6px;padding:6px 12px;font-weight:600;text-align:center}
+</style>
+<div id="top">
+  <div id="card"><div id="bw"><div id="badge" class="h">–</div><small id="cnt" hidden></small></div><div><div id="what" class="h">Loading course…</div><div id="sub"></div></div><div id="dist" class="h"></div></div>
+  <div id="warn">You're off course — head back to the red line</div>
+</div>
+
+<style>
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:1000;padding:0 10px calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:8px;max-width:660px;margin:0 auto}
+#done{flex:1;background:var(--rustbtn);color:#fff;font:700 19px Inter,sans-serif;min-height:58px;box-shadow:0 4px 14px #0005}
+#bar .s{background:var(--navy);color:#fff;min-width:58px;min-height:58px;box-shadow:0 4px 14px #0005}
+#mode{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:1000;border-radius:6px;padding:6px 12px;font:400 14px "Special Elite",monospace;text-transform:uppercase;box-shadow:0 2px 8px #0004}
+.pin{display:grid;place-items:center;border-radius:5px;font:700 13px "Zilla Slab",serif;color:#fff;background:var(--navy);border:2px solid #fff;box-shadow:0 1px 4px #0007;width:34px;height:24px}
+.pin.c{background:var(--rust);color:#fff}.pin.x{background:#8A9096}.pin.ok{background:var(--green)}.pin.nx{outline:3px solid var(--peach);box-shadow:0 0 0 6px var(--rust)}
+.info{width:18px;height:18px;border-radius:50%;background:var(--peach);color:var(--navy2)!important;border:2px solid #fff;color:#fff;font:800 11px sans-serif;display:grid;place-items:center}
+.me{width:22px;height:22px;border-radius:50%;background:#263B4F;border:4px solid #fff;box-shadow:0 0 0 7px #263B4F44,0 2px 6px #0006}
+</style>
+<div id="mode" class="concrete">Putting up signs</div>
+<div id="bar">
+  <button class="s" id="bList" aria-label="Sign list">☰</button>
+  <button id="done">✓ Sign placed</button>
+  <button class="s" id="bMe" aria-label="Follow me">◎</button>
+  <button class="s" id="bMenu" aria-label="Menu">⋯</button>
+</div>
+
+<style>
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--paper);border-radius:12px 12px 0 0;border-top:6px solid var(--rust);max-height:78vh;overflow:auto;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -8px 30px #0006;transform:translateY(105%);transition:transform .2s;max-width:700px;margin:0 auto}
+.sheet.on{transform:none}
+.sheet h2{margin:0 0 8px;font:400 26px/1.05 "Special Elite","Courier New",monospace;text-transform:uppercase;color:var(--navy)}
+.sheet .logo{height:64px;float:left;margin:-2px 12px 6px 0}
+.x{float:right;background:var(--navy);color:#fff}
+.row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.row .pin{flex:none}.row b{font-weight:600}.row .m{margin-left:auto;font-size:14px;opacity:.7;flex:none}
+.row input{width:24px;height:24px;flex:none;accent-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.grid button,.wide{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+#mUp,#mDown{background:var(--navy);color:#fff}
+.grid button.on{background:var(--rustbtn);border-color:var(--rustbtn);color:#fff}
+.wide{width:100%;margin:6px 0}
+.leg{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px;margin:6px 0 10px}
+label{display:block;font-size:14px;font-weight:600;margin:8px 0 2px}
+select,input[type=number],input[type=text],textarea,input[type=range]{width:100%;min-height:44px;border:1px solid #B2B6B9;border-radius:6px;accent-color:var(--rust);padding:6px 10px;background:#fff}
+.note{font-size:14px;opacity:.8}
+#toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);background:var(--navy);color:#fff;border-bottom:4px solid var(--rust);padding:10px 16px;border-radius:6px;z-index:1200;display:none;font-weight:600}
+</style>
+
+<style>
+#rbar{position:fixed;left:0;right:0;bottom:0;z-index:1050;display:none;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px);background:var(--navy);color:#fff;border-top:5px solid var(--rust)}
+#rbar p{margin:0 0 8px;font-size:14px;color:#DCE3E9}
+#rbar div{display:flex;gap:8px}#rbar button{flex:1}
+#rUndo{background:#fff;color:var(--navy)}#rDone{background:var(--rustbtn);color:#fff}
+body.redit #bar,body.redit #mode{display:none}body.redit #rbar{display:block}
+.vx{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--rust);box-shadow:0 1px 4px #0007}
+.mid{width:14px;height:14px;border-radius:50%;background:var(--peach);border:2px solid var(--navy);opacity:.85}
+.leaflet-popup-content button{background:var(--rustbtn);color:#fff;width:100%}
+</style>
+<div id="rbar"><p id="rtip">Drag a white dot to move the line. Drag a small peach dot to add a bend. Tap a white dot to delete it.</p><div><button id="rUndo">Undo</button><button id="rDone">Done moving line</button></div></div>
+<div class="sheet" id="sList"><button class="x" data-close>Close</button><h2>Signs</h2><div id="sum" class="note"></div><div id="list"></div></div>
+
+<div class="sheet" id="sMenu"><button class="x" data-close>Close</button><img class="logo" src="logo.png" alt="Dust Bowl presented by Zipp"><h2>Course marking</h2><p class="note" style="margin:0" id="rname"></p><div style="clear:both"></div>
+  <button class="wide" id="switch">Switch course</button>
+  <div class="grid"><button id="mUp">Putting signs up</button><button id="mDown">Picking signs up</button></div>
+  <label for="from">My section starts at</label><select id="from"></select>
+  <label for="to">…and ends at</label><select id="to"></select>
+  <p class="note">Several volunteers? Split the course here so each phone only shows its own signs.</p>
+  <h2 style="margin-top:12px">Sign codes</h2><div class="leg" id="legend"></div>
+  <h2>Test at home</h2>
+  <p class="note">Drag to fake your position along the course and check the alerts.</p>
+  <input type="range" id="sim" min="0" step="0.01" value="0" aria-label="Test position in miles"><div class="note" id="simv">Off — using real GPS</div>
+  <button class="wide" id="simOff">Back to real GPS</button>
+  <h2 style="margin-top:12px">Organizer</h2>
+  <button class="wide" id="edit">Edit sign pins</button>
+  <button class="wide" id="reset">Clear my check marks</button>
+  <p class="ft"><a href="https://herdcoindy.com">© 2026 Herd Co Indy LLC</a> · Greenwood / Indianapolis, Indiana</p>
+</div>
+
+<div class="sheet" id="sEdit"><button class="x" data-close>Close</button><h2>Edit sign</h2>
+  <label for="eCode">Code</label><select id="eCode"></select>
+  <label for="eN">How many signs</label><input type="number" id="eN" min="1" max="20">
+  <label for="eNote">Note for volunteers</label><input type="text" id="eNote">
+  <div class="grid"><button id="eSave" style="background:var(--green);color:#fff">Save</button><button id="eDel" style="background:var(--red);color:#fff">Delete pin</button></div>
+  <p class="note">Drag a pin on the map to move it.</p>
+</div>
+
+<div class="sheet" id="sOrg"><button class="x" data-close>Close</button><h2>Edit mode</h2>
+  <p class="note">Tap a pin to change its code, drag it to move it, or add a new one at the crosshair in the middle of the map. Changes save on this phone automatically. Copy sign list also copies any route changes.</p>
+  <button class="wide" id="add">Add sign at map center</button>
+  <button class="wide" id="rEdit">Move the route line</button>
+  <button class="wide" id="copy">Copy sign list</button>
+  <label for="paste">Paste a sign list</label><textarea id="paste" rows="3"></textarea>
+  <button class="wide" id="load">Load pasted list</button>
+  <button class="wide" id="orig">Go back to the original pins</button>
+  <button class="wide" id="rOrig">Go back to the original route line</button>
+  <button class="wide" id="editOff" style="background:var(--earth);color:#fff">Done editing</button>
+</div>
+<div id="toast"></div>
+
+<script src="routes.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const RIDS=['100m','100k','44m'];
+let RID=location.hash.slice(1).toLowerCase();
+if(!RIDS.includes(RID)){try{RID=localStorage.getItem('db-route')}catch(e){RID=null}}
+function choose(r){try{localStorage.setItem('db-route',r)}catch(e){};location.hash=r;location.reload()}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).toLowerCase();if(RIDS.includes(h)&&h!==RID)choose(h)});
+document.getElementById('rlist').innerHTML=RIDS.map(r=>'<button class="rc" data-r="'+r+'"><b>'+ROUTES[r].name+'</b><span>'+ROUTES[r].mi+' miles<br>'+ROUTES[r].signs.length+' sign spots</span></button>').join('');
+document.getElementById('rlist').onclick=e=>{const b=e.target.closest('[data-r]');if(b)choose(b.dataset.r)};
+if(!RIDS.includes(RID)){document.getElementById('pick').style.display='block'}
+else{
+if(location.hash.slice(1)!==RID)history.replaceState(null,'','#'+RID);
+const DATA=ROUTES[RID],PFX=RID==='44m'?'db44-':'db'+RID+'-';
+const CODES={L:['Left','⬅'],R:['Right','➡'],CL:['Caution left','⚠⬅'],CR:['Caution right','⚠➡'],CS:['Caution straight','⚠⬆'],GP:['Gravel pitch','GP'],SS:['SAG straight','S⬆'],SAG:['SAG','SAG'],TS:['Trail straight','T⬆'],BF:['Burdge Forest','BF']};
+const caution=c=>/^C|GP/.test(c);
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(PFX+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}}};
+let pts=store.get('route',null)||DATA.pts.map(p=>p.slice()), cum=[];
+let signs=store.get('signs',null)||DATA.signs.map(s=>({...s}));
+let mode=store.get('mode','up');
+let done={up:store.get('up',{}),down:store.get('down',{})};
+let range=store.get('range',[0,DATA.mi]);
+let prog=null, pos=null, follow=true, sim=null, editing=false, alerted={}, editId=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// map
+const map=L.map('map',{zoomControl:false,attributionControl:true}).fitBounds(pts);
+const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
+L.control.layers({Map:street,Satellite:sat},null,{position:'bottomleft'}).addTo(map);
+const lines=[L.polyline(pts,{color:'#1D2F40',weight:10,opacity:.55}),L.polyline(pts,{color:'#F9BE7A',weight:7}),L.polyline(pts,{color:'#BB563A',weight:4})];lines.forEach(l=>l.addTo(map));
+const redrawLine=()=>lines.forEach(l=>l.setLatLngs(pts));
+DATA.info.forEach(p=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:'<div class="info">i</div>',iconSize:[18,18]})}).bindPopup('<b>'+esc(p.name)+'</b><br>'+esc(p.txt)).addTo(map));
+const me=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20]}),zIndexOffset:1000});
+const cross=L.marker(map.getCenter(),{icon:L.divIcon({className:'',html:'<div style="font:32px sans-serif;color:#BB563A;margin:-8px 0 0 -4px">+</div>'}),interactive:false});
+let layer=L.layerGroup().addTo(map);
+
+// geometry
+const R=6371000,rad=Math.PI/180;
+function dist(a,b){const dp=(b[0]-a[0])*rad,dl=(b[1]-a[1])*rad,h=Math.sin(dp/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function snap(p,lo,hi){let best=1e12,bi=0;for(let i=0;i<pts.length;i++){if(cum[i]<lo||cum[i]>hi)continue;const d=dist(p,pts[i]);if(d<best){best=d;bi=i}}return{i:bi,mi:cum[bi],off:best}}
+function recum(){cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i])/1609.34)}
+recum();
+function pointAt(mi){let i=cum.findIndex(c=>c>=mi);if(i<1)return pts[Math.max(i,0)];const t=(mi-cum[i-1])/((cum[i]-cum[i-1])||1);return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t]}
+
+// signs
+const inRange=s=>s.mi>=range[0]-0.01&&(range[1]>=DATA.mi-0.05||s.mi<=range[1]+0.01);
+const mine=()=>{const a=signs.filter(inRange);return mode==='down'?a.slice().reverse():a};
+function next(){
+  const list=mine().filter(s=>!done[mode][s.id]);
+  if(prog==null)return list[0];
+  return list.find(s=>mode==='up'?s.mi>=prog-0.04:s.mi<=prog+0.04)||null;
+}
+function draw(){
+  layer.clearLayers();const nx=next();
+  signs.forEach(s=>{
+    const out=!inRange(s),ok=done[mode][s.id];
+    const cls='pin'+(ok?' ok':out?' x':caution(s.code)?' c':'')+(nx&&nx.id===s.id?' nx':'');
+    const m=L.marker([s.lat,s.lon],{draggable:editing,icon:L.divIcon({className:'',html:'<div class="'+cls+'">'+esc(s.code)+(s.n>1?'×'+s.n:'')+'</div>',iconSize:[34,24]})});
+    m.on('click',()=>editing?openEdit(s.id):m.bindPopup(pop(s)).openPopup());
+    m.on('dragend',e=>{const ll=e.target.getLatLng(),sn=snap([ll.lat,ll.lng],0,1e9);s.lat=ll.lat;s.lon=ll.lng;s.mi=+sn.mi.toFixed(2);save();});
+    layer.addLayer(m);
+  });
+  card();list();
+}
+function pop(s){return '<b>'+esc(CODES[s.code]?.[0]||s.code)+(s.n>1?' ×'+s.n:'')+'</b><br>Mile '+s.mi.toFixed(1)+(s.note?'<br>'+esc(s.note):'')}
+function fmt(m){return m<0.1?Math.round(m*5280/10)*10+' ft':m.toFixed(1)+' mi'}
+function card(){
+  const s=next(),c=$('card'),a=mine();
+  const left=a.filter(x=>!done[mode][x.id]).length;
+  if(!s){$('badge').innerHTML='✓';$('cnt').hidden=true;$('what').textContent=left?'Next sign is behind you':'All done!';$('sub').textContent=left?left+' signs not checked off — see the list':a.length+' signs '+(mode==='up'?'placed':'picked up');$('dist').innerHTML='';c.classList.remove('near');return}
+  const name=CODES[s.code]?.[0]||s.code;
+  $('badge').innerHTML=esc(CODES[s.code]?.[1]||s.code);$('cnt').hidden=!(s.n>1);$('cnt').textContent='×'+s.n;
+  $('what').textContent=(mode==='down'?'Pick up: ':'')+name+(s.n>1?' — '+s.n+' signs':'');
+  $('sub').textContent='Mile '+s.mi.toFixed(1)+' · '+left+' left'+(s.note?' · '+s.note:'');
+  if(prog!=null){const d=Math.abs(s.mi-prog);$('dist').innerHTML=fmt(d)+'<span>'+(d<0.1?'you\'re here':'ahead')+'</span>';
+    if(d<0.1){c.classList.add('near');if(!alerted[mode+s.id]){alerted[mode+s.id]=1;ding()}}else c.classList.remove('near');
+  }else{$('dist').innerHTML='<span>waiting for GPS</span>';c.classList.remove('near')}
+}
+function list(){
+  const a=mine(),n=a.filter(s=>done[mode][s.id]).length;
+  $('sum').textContent=n+' of '+a.length+(mode==='up'?' placed':' picked up')+' in your section';
+  $('list').innerHTML=a.map(s=>'<div class="row"><input type="checkbox" data-id="'+s.id+'"'+(done[mode][s.id]?' checked':'')+' aria-label="Done"><div class="pin'+(caution(s.code)?' c':'')+'">'+esc(s.code)+'</div><div><b>'+esc(CODES[s.code]?.[0]||s.code)+(s.n>1?' ×'+s.n:'')+'</b>'+(s.note?'<div class="note">'+esc(s.note)+'</div>':'')+'</div><button class="m" data-go="'+s.id+'">Mile '+s.mi.toFixed(1)+'</button></div>').join('');
+}
+function save(){store.set('signs',signs);signs.sort((a,b)=>a.mi-b.mi);draw()}
+function mark(id,v){if(v)done[mode][id]=Date.now();else delete done[mode][id];store.set(mode,done[mode]);draw()}
+
+// sound
+let ac;function ding(){try{navigator.vibrate&&navigator.vibrate([200,100,200]);ac=ac||new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach((t,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=i?1320:880;g.gain.setValueAtTime(.3,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.3);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.3)})}catch(e){}}
+
+// position
+function update(p){
+  pos=p;me.setLatLng(p);if(!map.hasLayer(me))me.addTo(map);
+  const lo=prog==null?range[0]-0.3:prog-0.6, hi=prog==null?range[1]+0.3:prog+3;
+  let sn=snap(p,lo,hi);if(sn.off>400)sn=snap(p,range[0]-0.3,range[1]+0.3);
+  prog=sn.off<800?sn.mi:prog;
+  $('warn').style.display=sn.off>150?'block':'none';
+  if(follow)map.setView(p,Math.max(map.getZoom(),16),{animate:true});
+  card();
+}
+if(navigator.geolocation)navigator.geolocation.watchPosition(g=>{if(sim==null)update([g.coords.latitude,g.coords.longitude])},e=>{if(sim==null){$('dist').innerHTML='<span>GPS off — allow location</span>'}},{enableHighAccuracy:true,maximumAge:2000});
+let wl;async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+wake();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+
+// UI
+const sheets=['sList','sMenu','sEdit','sOrg'];
+function open(id){sheets.forEach(s=>$(s).classList.toggle('on',s===id))}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>open(null));
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1600)}
+$('bList').onclick=()=>open('sList');$('bMenu').onclick=()=>open('sMenu');
+$('bMe').onclick=()=>{follow=!follow;$('bMe').style.background=follow?'var(--rust)':'';if(follow&&pos)map.setView(pos,17)};
+$('bMe').style.background='var(--rust)';
+map.on('dragstart',()=>{if(!editing){follow=false;$('bMe').style.background=''}});
+$('done').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){};const s=next();if(!s)return toast('Nothing to check off');mark(s.id,1);toast((mode==='up'?'Placed: ':'Picked up: ')+(CODES[s.code]?.[0]||s.code))};
+$('list').onclick=e=>{const id=e.target.dataset.id,go=e.target.dataset.go;if(id)mark(id,e.target.checked);if(go){const s=signs.find(x=>x.id===go);follow=false;$('bMe').style.background='';map.setView([s.lat,s.lon],17);open(null)}};
+function setMode(m){mode=m;store.set('mode',m);$('mode').textContent=DATA.name+' · '+(m==='up'?'Putting up signs':'Picking up signs');$('done').textContent=m==='up'?'✓ Sign placed':'✓ Sign picked up';$('mUp').classList.toggle('on',m==='up');$('mDown').classList.toggle('on',m==='down');draw()}
+$('mUp').onclick=()=>{setMode('up');open(null)};$('mDown').onclick=()=>{setMode('down');open(null)};
+const opts=signs.map((s,i)=>'<option value="'+s.mi+'">Mile '+s.mi.toFixed(1)+' — '+esc(CODES[s.code]?.[0]||s.code)+'</option>').join('');
+$('from').innerHTML='<option value="0">Start (mile 0)</option>'+opts;$('to').innerHTML=opts+'<option value="'+DATA.mi+'">Finish (mile '+DATA.mi+')</option>';
+$('from').value=String(range[0]);$('to').value=String(range[1]);
+$('from').onchange=$('to').onchange=()=>{range=[+$('from').value,+$('to').value];if(range[1]<range[0])range.reverse();store.set('range',range);prog=null;if(pos)update(pos);draw()};
+$('legend').innerHTML=Object.entries(CODES).map(([k,v])=>'<div class="pin'+(caution(k)?' c':'')+'">'+k+'</div><div>'+v[0]+'</div>').join('');
+$('sim').max=DATA.mi;$('sim').oninput=e=>{sim=+e.target.value;$('simv').textContent='Testing at mile '+sim.toFixed(1);prog=null;follow=true;update(pointAt(sim))};
+$('simOff').onclick=()=>{sim=null;prog=null;$('simv').textContent='Off — using real GPS';toast('Using real GPS')};
+$('reset').onclick=()=>{if($('reset').dataset.sure){done[mode]={};store.set(mode,{});alerted={};draw();$('reset').textContent='Clear my check marks';delete $('reset').dataset.sure;toast('Cleared')}else{$('reset').dataset.sure=1;$('reset').textContent='Tap again to clear '+(mode==='up'?'placed':'picked up')+' marks'}};
+// organizer
+$('eCode').innerHTML=Object.entries(CODES).map(([k,v])=>'<option value="'+k+'">'+k+' — '+v[0]+'</option>').join('');
+function setEdit(on){editing=on;on?cross.addTo(map):cross.remove();draw();open(on?'sOrg':null)}
+map.on('move',()=>cross.setLatLng(map.getCenter()));
+$('edit').onclick=()=>setEdit(true);$('editOff').onclick=()=>setEdit(false);
+function openEdit(id){editId=id;const s=signs.find(x=>x.id===id);$('eCode').value=s.code;$('eN').value=s.n;$('eNote').value=s.note||'';open('sEdit')}
+$('eSave').onclick=()=>{const s=signs.find(x=>x.id===editId);s.code=$('eCode').value;s.n=Math.max(1,+$('eN').value||1);s.note=$('eNote').value.trim();save();open('sOrg')};
+$('eDel').onclick=()=>{signs=signs.filter(x=>x.id!==editId);save();open('sOrg')};
+$('add').onclick=()=>{const c=map.getCenter(),sn=snap([c.lat,c.lng],0,1e9),s={id:'n'+Date.now(),lat:pts[sn.i][0],lon:pts[sn.i][1],mi:+sn.mi.toFixed(2),code:'L',n:1,note:''};signs.push(s);save();openEdit(s.id)};
+$('copy').onclick=async()=>{const edited=store.get('route',null);const t=JSON.stringify(edited?{signs,route:pts}:signs);try{await navigator.clipboard.writeText(t);toast('Copied '+signs.length+' signs')}catch(e){$('paste').value=t;toast('Select the text box and copy')}};
+$('load').onclick=()=>{try{const v=JSON.parse($('paste').value),a=Array.isArray(v)?v:v.signs;if(!Array.isArray(a))throw 0;if(v.route&&Array.isArray(v.route)&&v.route.length>1){pts=v.route;store.set('route',pts);recum();redrawLine()}signs=a;save();toast('Loaded '+a.length+' signs'+(v.route?' and the route line':''))}catch(e){toast('That doesn\'t look like a sign list')}};
+$('orig').onclick=()=>{signs=DATA.signs.map(s=>({...s}));store.set('signs',null);try{localStorage.removeItem(PFX+'signs')}catch(e){};draw();toast('Original pins restored')};
+// route editing
+let redit=false,undo=[];const handles=L.layerGroup().addTo(map);
+function saveRoute(){recum();
+  signs.forEach(s=>{const sn=snap([s.lat,s.lon],s.mi-1.5,s.mi+1.5);s.mi=+sn.mi.toFixed(2)});
+  store.set('route',pts);store.set('signs',signs);signs.sort((a,b)=>a.mi-b.mi);prog=null;if(pos)update(pos);draw();drawHandles()}
+function snapshot(){undo.push(pts.map(p=>p.slice()));if(undo.length>40)undo.shift()}
+const vIcon=L.divIcon({className:'',html:'<div class="vx"></div>',iconSize:[18,18]}),mIcon=L.divIcon({className:'',html:'<div class="mid"></div>',iconSize:[14,14]});
+function drawHandles(){handles.clearLayers();if(!redit)return;
+  if(map.getZoom()<15){$('rtip').textContent='Zoom in closer to see the dots you can drag.';return}
+  $('rtip').textContent='Drag a white dot to move the line. Drag a small peach dot to add a bend. Tap a white dot to delete it.';
+  const b=map.getBounds().pad(0.2);let n=0;
+  for(let i=0;i<pts.length&&n<500;i++){
+    const inB=b.contains(pts[i]);
+    if(inB){n++;const m=L.marker(pts[i],{icon:vIcon,draggable:true,zIndexOffset:500});m._i=i;wire(m,false);
+      m.on('click',()=>{L.popup().setLatLng(pts[m._i]).setContent('<button data-del="'+m._i+'">Delete this point</button>').openOn(map)});handles.addLayer(m)}
+    if(i<pts.length-1&&(inB||b.contains(pts[i+1]))){const a=map.latLngToContainerPoint(pts[i]),c=map.latLngToContainerPoint(pts[i+1]);
+      if(a.distanceTo(c)>40){const mm=L.marker([(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2],{icon:mIcon,draggable:true});mm._i=i;wire(mm,true);handles.addLayer(mm)}}
+  }}
+function wire(m,ins){
+  m.on('dragstart',()=>{snapshot();if(ins){const ll=m.getLatLng();pts.splice(m._i+1,0,[ll.lat,ll.lng]);m._i++}});
+  m.on('drag',e=>{const ll=e.target.getLatLng();pts[m._i]=[ll.lat,ll.lng];redrawLine()});
+  m.on('dragend',saveRoute)}
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-del]');if(b)b.onclick=()=>{if(pts.length>2){snapshot();pts.splice(+b.dataset.del,1);redrawLine();map.closePopup();saveRoute()}}});
+map.on('moveend zoomend',drawHandles);
+$('rEdit').onclick=()=>{redit=true;follow=false;$('bMe').style.background='';document.body.classList.add('redit');open(null);if(map.getZoom()<15&&pos)map.setView(pos,16);drawHandles()};
+$('rDone').onclick=()=>{redit=false;document.body.classList.remove('redit');handles.clearLayers();toast('Route line saved')};
+$('rUndo').onclick=()=>{if(!undo.length)return toast('Nothing to undo');pts=undo.pop();redrawLine();saveRoute()};
+$('rOrig').onclick=()=>{if($('rOrig').dataset.sure){snapshot();pts=DATA.pts.map(p=>p.slice());try{localStorage.removeItem(PFX+'route')}catch(e){};redrawLine();recum();saveRoute();try{localStorage.removeItem(PFX+'route')}catch(e){};delete $('rOrig').dataset.sure;$('rOrig').textContent='Go back to the original route line';toast('Original route restored')}else{$('rOrig').dataset.sure=1;$('rOrig').textContent='Tap again to undo all line changes'}};
+$('rname').textContent=DATA.name+' course · '+DATA.mi+' miles';
+$('switch').onclick=()=>{try{localStorage.removeItem('db-route')}catch(e){};location.hash='';location.reload()};
+setMode(mode);
+}}
+</script>
+</body>
+</html>
