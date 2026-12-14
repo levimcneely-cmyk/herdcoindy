@@ -15,11 +15,12 @@
 :root{--navy:#263B4F;--navy2:#1D2F40;--rust:#BB563A;--rustbtn:#B04E33;--peach:#F9BE7A;--paper:#F3F2EF;--ink:#1F2B36;--mute:#4F5A63;--line:#D3D5D7;--green:#2E7D4F;--earth:var(--navy);--amber:var(--peach);--red:var(--rust)}
 .concrete{background-color:#B2B6B9;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");color:#1B1F22}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--earth)}
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--earth)}
 button,select,input,textarea{font:inherit;font-size:16px}
-button{cursor:pointer;border:0;border-radius:6px;min-height:44px;padding:0 14px;font-weight:600}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;border:0;border-radius:6px;min-height:44px;padding:0 14px;font-weight:600}
 button:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 #map{position:fixed;inset:0}
+.ic{display:block;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .h{font-family:"Zilla Slab",Georgia,serif;font-weight:700;line-height:1.02}
 .tw{font-family:"Special Elite","Courier New",monospace;font-weight:400;text-transform:uppercase}
 #mUp.on,#mDown.on{background:var(--rustbtn)}
@@ -48,45 +49,53 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline
 </div></div>
 
 <style>
-#top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;z-index:1000;pointer-events:none}
-#card{pointer-events:auto;display:flex;gap:12px;align-items:center;background:var(--navy);color:#fff;border-radius:10px;border-bottom:5px solid var(--rust);padding:10px 12px;box-shadow:0 6px 20px #0006;max-width:640px;margin:0 auto}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));z-index:1000;pointer-events:none}
+#card{pointer-events:auto;display:flex;gap:12px;align-items:center;min-height:84px;background:var(--navy);color:#fff;border-radius:10px;border-bottom:5px solid var(--rust);padding:10px 12px;box-shadow:0 6px 20px #0006;max-width:640px;margin:0 auto}
 #card.near{background:var(--peach);color:var(--navy2);border-bottom-color:var(--rust);animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{transform:scale(1.03)}}
-#badge{flex:none;width:72px;height:72px;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);display:grid;place-items:center;font-size:28px;background:var(--rust);color:var(--peach);position:relative}
+#badge{flex:none;width:64px;height:64px;gap:1px;grid-auto-flow:column;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);display:grid;place-items:center;font-size:28px;background:var(--rust);color:var(--peach);position:relative}
 #bw{position:relative;flex:none}
 #bw small{position:absolute;right:-8px;bottom:-4px;background:var(--peach);color:var(--navy2);font:700 15px Inter,sans-serif;border-radius:99px;padding:1px 8px;border:2px solid var(--navy)}
-#what{font-size:25px}
+#what{font-size:clamp(21px,6.6vw,27px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tx{flex:1}
+#cap{font:400 12px/1 "Special Elite",monospace;text-transform:uppercase;letter-spacing:.04em;color:var(--peach);margin-bottom:3px}#cap:empty{display:none}#card.near #cap{color:var(--rust)}
+#nt{font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}#nt:empty{display:none}
 #card.near #sub{color:var(--navy2)}
-#sub{font-size:14px;color:#DCE3E9;margin-top:3px}
-#dist{font-size:30px;line-height:1;margin-left:auto;text-align:right;flex:none}
+#sub{font-size:14px;color:#DCE3E9;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card.near #nt{color:var(--navy2)}
+#dist{font-size:clamp(22px,7vw,30px);white-space:nowrap;line-height:1;margin-left:auto;text-align:right;flex:none}
 #dist span{display:block;font:400 13px "Special Elite",monospace;text-transform:uppercase;opacity:.85;margin-top:4px}
 #warn{pointer-events:auto;display:none;margin:6px auto 0;max-width:640px;background:var(--rustbtn);color:#fff;border-radius:6px;padding:6px 12px;font-weight:600;text-align:center}
 </style>
 <div id="top">
-  <div id="card"><div id="bw"><div id="badge" class="h">–</div><small id="cnt" hidden></small></div><div><div id="what" class="h">Loading course…</div><div id="sub"></div></div><div id="dist" class="h"></div></div>
+  <div id="card"><div id="bw"><div id="badge" class="h">–</div><small id="cnt" hidden></small></div><div id="tx"><div id="cap"></div><div id="what" class="h">Loading course…</div><div id="sub"></div><div id="nt"></div></div><div id="dist" class="h"></div></div>
+  <div style="max-width:640px;margin:0 auto"><div id="mode" class="concrete">Putting up signs</div></div>
   <div id="warn">You're off course — head back to the red line</div>
 </div>
 
 <style>
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:1000;padding:0 10px calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:8px;max-width:660px;margin:0 auto}
-#done{flex:1;background:var(--rustbtn);color:#fff;font:700 19px Inter,sans-serif;min-height:58px;box-shadow:0 4px 14px #0005}
-#bar .s{background:var(--navy);color:#fff;min-width:58px;min-height:58px;box-shadow:0 4px 14px #0005}
-#mode{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:1000;border-radius:6px;padding:6px 12px;font:400 14px "Special Elite",monospace;text-transform:uppercase;box-shadow:0 2px 8px #0004}
+@media(max-width:340px){#done .ic{display:none}#bar{gap:6px}}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:1000;padding:0 max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 10px) max(10px,env(safe-area-inset-left));display:flex;gap:8px;max-width:660px;margin:0 auto}
+
+.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 74px)}.leaflet-control-attribution{font-size:10px!important}
+#bar .s .ic{width:24px;height:24px;margin:auto}#done{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}#done .ic{width:22px;height:22px;stroke-width:3}
+#done{flex:1;background:var(--rustbtn);color:#fff;font:700 clamp(15px,4.8vw,18px) Inter,sans-serif;min-height:58px;padding:0 10px;box-shadow:0 4px 14px #0005}
+#bar .s{background:var(--navy);color:#fff;width:clamp(46px,14vw,56px);flex:none;padding:0;min-height:58px;box-shadow:0 4px 14px #0005}
+#mode{pointer-events:auto;display:inline-block;margin:6px 0 0;border-radius:5px;padding:3px 9px;font:400 12px "Special Elite",monospace;text-transform:uppercase;box-shadow:0 2px 8px #0004}
 .pin{display:grid;place-items:center;border-radius:5px;font:700 13px "Zilla Slab",serif;color:#fff;background:var(--navy);border:2px solid #fff;box-shadow:0 1px 4px #0007;width:34px;height:24px}
 .pin.c{background:var(--rust);color:#fff}.pin.x{background:#8A9096}.pin.ok{background:var(--green)}.pin.nx{outline:3px solid var(--peach);box-shadow:0 0 0 6px var(--rust)}
 .info{width:18px;height:18px;border-radius:50%;background:var(--peach);color:var(--navy2)!important;border:2px solid #fff;color:#fff;font:800 11px sans-serif;display:grid;place-items:center}
 .me{width:22px;height:22px;border-radius:50%;background:#263B4F;border:4px solid #fff;box-shadow:0 0 0 7px #263B4F44,0 2px 6px #0006}
 </style>
-<div id="mode" class="concrete">Putting up signs</div>
 <div id="bar">
-  <button class="s" id="bList" aria-label="Sign list">☰</button>
-  <button id="done">✓ Sign placed</button>
-  <button class="s" id="bMe" aria-label="Follow me">◎</button>
-  <button class="s" id="bMenu" aria-label="Menu">⋯</button>
+  <button class="s" id="bList" aria-label="Sign list"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button id="done"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Sign placed</span></button>
+  <button class="s" id="bMe" aria-label="Follow me"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button class="s" id="bMenu" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
 </div>
 
 <style>
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--paper);border-radius:12px 12px 0 0;border-top:6px solid var(--rust);max-height:78vh;overflow:auto;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -8px 30px #0006;transform:translateY(105%);transition:transform .2s;max-width:700px;margin:0 auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--paper);border-radius:12px 12px 0 0;border-top:6px solid var(--rust);max-height:78vh;max-height:78dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -8px 30px #0006;transform:translateY(105%);transition:transform .2s;max-width:700px;margin:0 auto}
 .sheet.on{transform:none}
 .sheet h2{margin:0 0 8px;font:400 26px/1.05 "Special Elite","Courier New",monospace;text-transform:uppercase;color:var(--navy)}
 .sheet .logo{height:64px;float:left;margin:-2px 12px 6px 0}
@@ -121,6 +130,7 @@ body.redit #bar,body.redit #mode{display:none}body.redit #rbar{display:block}
 
 <div class="sheet" id="sMenu"><button class="x" data-close>Close</button><img class="logo" src="logo.png" alt="Dust Bowl presented by Zipp"><h2>Course marking</h2><p class="note" style="margin:0" id="rname"></p><div style="clear:both"></div>
   <button class="wide" id="switch">Switch course</button>
+  <button class="wide" id="satBtn">Satellite view</button>
   <div class="grid"><button id="mUp">Putting signs up</button><button id="mDown">Picking signs up</button></div>
   <label for="from">My section starts at</label><select id="from"></select>
   <label for="to">…and ends at</label><select id="to"></select>
@@ -172,7 +182,12 @@ if(!RIDS.includes(RID)){document.getElementById('pick').style.display='block'}
 else{
 if(location.hash.slice(1)!==RID)history.replaceState(null,'','#'+RID);
 const DATA=ROUTES[RID],PFX=RID==='44m'?'db44-':'db'+RID+'-';
-const CODES={L:['Left','⬅'],R:['Right','➡'],CL:['Caution left','⚠⬅'],CR:['Caution right','⚠➡'],CS:['Caution straight','⚠⬆'],GP:['Gravel pitch','GP'],SS:['SAG straight','S⬆'],SAG:['SAG','SAG'],TS:['Trail straight','T⬆'],BF:['Burdge Forest','BF']};
+const CODES={L:['Left'],R:['Right'],CL:['Caution left'],CR:['Caution right'],CS:['Caution straight'],GP:['Gravel pitch'],SS:['SAG straight'],SAG:['SAG'],TS:['Trail straight'],BF:['Burdge Forest']};
+const SV=(p,w)=>'<svg class="ic" viewBox="0 0 24 24" style="width:'+w+'px;height:'+w+'px" aria-hidden="true">'+p+'</svg>';
+const AR={L:'<path d="M20 12H5M11 5l-7 7 7 7"/>',R:'<path d="M4 12h15M13 5l7 7-7 7"/>',U:'<path d="M12 20V5M5 11l7-7 7 7"/>'},WARN='<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>';
+const TXT=t=>'<span style="font:700 '+(t.length>2?18:22)+'px Zilla Slab,Georgia,serif">'+t+'</span>';
+function ico(c){switch(c){case'L':case'R':return SV(AR[c],44);case'CL':return SV(WARN,26)+SV(AR.L,28);case'CR':return SV(WARN,26)+SV(AR.R,28);case'CS':return SV(WARN,26)+SV(AR.U,28);
+ case'SS':return TXT('S')+SV(AR.U,28);case'TS':return TXT('T')+SV(AR.U,28);default:return TXT(String(c).slice(0,4).replace(/[<&>]/g,''))}}
 const caution=c=>/^C|GP/.test(c);
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(PFX+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}}};
@@ -188,7 +203,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const map=L.map('map',{zoomControl:false,attributionControl:true}).fitBounds(pts);
 const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
-L.control.layers({Map:street,Satellite:sat},null,{position:'bottomleft'}).addTo(map);
+
 const lines=[L.polyline(pts,{color:'#1D2F40',weight:10,opacity:.55}),L.polyline(pts,{color:'#F9BE7A',weight:7}),L.polyline(pts,{color:'#BB563A',weight:4})];lines.forEach(l=>l.addTo(map));
 const redrawLine=()=>lines.forEach(l=>l.setLatLngs(pts));
 DATA.info.forEach(p=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:'<div class="info">i</div>',iconSize:[18,18]})}).bindPopup('<b>'+esc(p.name)+'</b><br>'+esc(p.txt)).addTo(map));
@@ -229,11 +244,11 @@ function fmt(m){return m<0.1?Math.round(m*5280/10)*10+' ft':m.toFixed(1)+' mi'}
 function card(){
   const s=next(),c=$('card'),a=mine();
   const left=a.filter(x=>!done[mode][x.id]).length;
-  if(!s){$('badge').innerHTML='✓';$('cnt').hidden=true;$('what').textContent=left?'Next sign is behind you':'All done!';$('sub').textContent=left?left+' signs not checked off — see the list':a.length+' signs '+(mode==='up'?'placed':'picked up');$('dist').innerHTML='';c.classList.remove('near');return}
+  if(!s){$('cap').textContent='';$('badge').innerHTML=SV('<path d="M5 12.5l4.5 4.5L19 7"/>',40);$('nt').textContent='';$('cnt').hidden=true;$('what').textContent=left?'Next sign is behind you':'All done!';$('sub').textContent=left?left+' signs not checked off — see the list':a.length+' signs '+(mode==='up'?'placed':'picked up');$('dist').innerHTML='';c.classList.remove('near');return}
   const name=CODES[s.code]?.[0]||s.code;
-  $('badge').innerHTML=esc(CODES[s.code]?.[1]||s.code);$('cnt').hidden=!(s.n>1);$('cnt').textContent='×'+s.n;
-  $('what').textContent=(mode==='down'?'Pick up: ':'')+name+(s.n>1?' — '+s.n+' signs':'');
-  $('sub').textContent='Mile '+s.mi.toFixed(1)+' · '+left+' left'+(s.note?' · '+s.note:'');
+  $('badge').innerHTML=ico(s.code);$('nt').textContent=s.note||'';$('cnt').hidden=!(s.n>1);$('cnt').textContent='×'+s.n;
+  const cau=/^C[LRS]$/.test(s.code);$('cap').textContent=(mode==='down'?'Pick up · ':'')+(cau?'Caution':'');$('what').textContent=cau?name.replace('Caution ','').replace(/^./,x=>x.toUpperCase()):name;
+  $('sub').textContent='Mile '+s.mi.toFixed(1)+' · '+left+' left';
   if(prog!=null){const d=Math.abs(s.mi-prog);$('dist').innerHTML=fmt(d)+'<span>'+(d<0.1?'you\'re here':'ahead')+'</span>';
     if(d<0.1){c.classList.add('near');if(!alerted[mode+s.id]){alerted[mode+s.id]=1;ding()}}else c.classList.remove('near');
   }else{$('dist').innerHTML='<span>waiting for GPS</span>';c.classList.remove('near')}
@@ -274,7 +289,7 @@ $('bMe').style.background='var(--rust)';
 map.on('dragstart',()=>{if(!editing){follow=false;$('bMe').style.background=''}});
 $('done').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){};const s=next();if(!s)return toast('Nothing to check off');mark(s.id,1);toast((mode==='up'?'Placed: ':'Picked up: ')+(CODES[s.code]?.[0]||s.code))};
 $('list').onclick=e=>{const id=e.target.dataset.id,go=e.target.dataset.go;if(id)mark(id,e.target.checked);if(go){const s=signs.find(x=>x.id===go);follow=false;$('bMe').style.background='';map.setView([s.lat,s.lon],17);open(null)}};
-function setMode(m){mode=m;store.set('mode',m);$('mode').textContent=DATA.name+' · '+(m==='up'?'Putting up signs':'Picking up signs');$('done').textContent=m==='up'?'✓ Sign placed':'✓ Sign picked up';$('mUp').classList.toggle('on',m==='up');$('mDown').classList.toggle('on',m==='down');draw()}
+function setMode(m){mode=m;store.set('mode',m);$('mode').textContent=DATA.name+' · '+(m==='up'?'Putting up signs':'Picking up signs');$('done').querySelector('span').textContent=m==='up'?'Sign placed':'Picked up';$('mUp').classList.toggle('on',m==='up');$('mDown').classList.toggle('on',m==='down');draw()}
 $('mUp').onclick=()=>{setMode('up');open(null)};$('mDown').onclick=()=>{setMode('down');open(null)};
 const opts=signs.map((s,i)=>'<option value="'+s.mi+'">Mile '+s.mi.toFixed(1)+' — '+esc(CODES[s.code]?.[0]||s.code)+'</option>').join('');
 $('from').innerHTML='<option value="0">Start (mile 0)</option>'+opts;$('to').innerHTML=opts+'<option value="'+DATA.mi+'">Finish (mile '+DATA.mi+')</option>';
@@ -325,6 +340,7 @@ $('rDone').onclick=()=>{redit=false;document.body.classList.remove('redit');hand
 $('rUndo').onclick=()=>{if(!undo.length)return toast('Nothing to undo');pts=undo.pop();redrawLine();saveRoute()};
 $('rOrig').onclick=()=>{if($('rOrig').dataset.sure){snapshot();pts=DATA.pts.map(p=>p.slice());try{localStorage.removeItem(PFX+'route')}catch(e){};redrawLine();recum();saveRoute();try{localStorage.removeItem(PFX+'route')}catch(e){};delete $('rOrig').dataset.sure;$('rOrig').textContent='Go back to the original route line';toast('Original route restored')}else{$('rOrig').dataset.sure=1;$('rOrig').textContent='Tap again to undo all line changes'}};
 $('rname').textContent=DATA.name+' course · '+DATA.mi+' miles';
+let isSat=false;$('satBtn').onclick=()=>{isSat=!isSat;if(isSat){map.removeLayer(street);sat.addTo(map)}else{map.removeLayer(sat);street.addTo(map)}$('satBtn').textContent=isSat?'Street map view':'Satellite view';open(null)};
 $('switch').onclick=()=>{try{localStorage.removeItem('db-route')}catch(e){};location.hash='';location.reload()};
 setMode(mode);
 }}
