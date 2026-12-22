@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#263B4F">
+<title>Dust Bowl · Live course board</title>
+<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Special+Elite&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#263B4F;--navy2:#1D2F40;--rust:#BB563A;--rustbtn:#B04E33;--peach:#F9BE7A;--paper:#F3F2EF;--ink:#1F2B36;--mute:#4F5A63;--line:#D3D5D7;--green:#2E7D4F;--gray:#8A9096}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0}
+.tw{font-family:"Special Elite","Courier New",monospace;font-weight:400;text-transform:uppercase}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+button,input{font:inherit;font-size:16px}
+button{border:0;border-radius:6px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer}
+a{color:var(--rustbtn)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;box-shadow:0 3px 0 var(--rust)}
+header .wrap{display:flex;align-items:center;gap:14px;min-height:72px;padding-top:env(safe-area-inset-top)}
+header img{height:54px}
+header h1{font:400 clamp(20px,4vw,28px)/1 "Special Elite",monospace;text-transform:uppercase;color:var(--peach)}
+header p{margin:2px 0 0;font-size:13px;color:#DCE3E9}
+header a{margin-left:auto;color:#fff;font-weight:600;font-size:14px;white-space:nowrap;flex:none}
+@media(max-width:520px){header img{height:42px}header p{font-size:12px}}
+</style>
+<header><div class="wrap"><img src="logo.png" alt=""><div><h1>Live course board</h1><p id="stamp">Signs placed, checked, and picked up across every course</p></div><a href="./">App</a></div></header>
+
+<style>
+#login{max-width:420px;margin:48px auto;padding:0 16px}
+#login label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+#login input{width:100%;min-height:48px;border:1px solid #B2B6B9;border-radius:6px;padding:8px 12px;margin-bottom:10px}
+#login button{width:100%;background:var(--rustbtn);color:#fff}
+#msg{color:var(--mute);font-size:14px}
+</style>
+<section id="login" hidden>
+  <h2 class="tw" style="font-size:24px;color:var(--navy);margin-bottom:12px">Organizer sign-in</h2>
+  <label for="pass">Organizer passcode</label><input id="pass" type="password" autocomplete="current-password">
+  <button id="go">Show the board</button><p id="msg"></p>
+</section>
+
+<style>
+#kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:22px 0}
+.k{background:#fff;border:1px solid var(--line);border-top:6px solid var(--rust);border-radius:10px;padding:16px 18px}
+.k h2{font:700 30px/1 "Zilla Slab",Georgia,serif}.k .sub{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.row3{display:grid;grid-template-columns:5.5em 1fr 3.4em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar{height:12px;background:#e6e3de;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+.bar.s i{background:var(--navy)}.bar.d i{background:var(--rust)}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.miss{margin-top:10px;font-size:14px;color:#7a1f12;font-weight:600}
+.crews{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
+.crews div{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14px;padding:3px 0}
+</style>
+<main class="wrap" id="main" hidden>
+  <div id="kpis"></div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-bottom:30px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.panel h3{font:400 20px "Special Elite",monospace;text-transform:uppercase;color:var(--navy);margin-bottom:8px}
+.feed div,.ppl div,.ml div{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px;align-items:baseline}
+.feed time,.ppl time{color:var(--mute);flex:none;width:5.2em;font-variant-numeric:tabular-nums}
+.tag{flex:none;font:700 12px "Zilla Slab",serif;color:#fff;background:var(--navy);border-radius:4px;padding:1px 6px}
+.tag.d{background:var(--rust)}.tag.s{background:var(--gray)}.tag.m{background:#7a1f12}
+.empty{color:var(--mute);font-size:14px}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:20px 0 calc(env(safe-area-inset-bottom) + 24px)}footer a{color:var(--navy)}
+</style>
+  <div class="two">
+    <section class="panel"><h3>Latest activity</h3><div class="feed" id="feed"></div></section>
+    <div style="display:grid;gap:18px;align-content:start">
+      <section class="panel"><h3>Missing signs</h3><div class="ml" id="missing"></div></section>
+      <section class="panel"><h3>Volunteers</h3><div class="ppl" id="ppl"></div></section>
+    </div>
+  </div>
+</main>
+<footer><a href="https://herdcoindy.com">© 2026 Herd Co Indy LLC</a> · Greenwood / Indianapolis, Indiana</footer>
+
+<script src="config.js"></script>
+<script src="routes.js"></script>
+<script>
+{
+const API=(window.DBV_API||'').trim(),BASE=(typeof ROUTES!=='undefined'?ROUTES:{});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CODES={L:'Left',R:'Right',CL:'Caution left',CR:'Caution right',CS:'Caution straight',GP:'Gravel pitch',SS:'SAG straight',SAG:'SAG',TS:'Trail straight',BF:'Burdge Forest'};
+let pass=sessionStorage.getItem('db-org')||'',timer;
+const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?Math.round(s/60)+' min ago':new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function defaultCrews(signs,mi){const n=Math.max(1,Math.round(signs.length/15)),out=[];for(let k=0;k<n;k++){const a=Math.floor(k*signs.length/n),b=Math.floor((k+1)*signs.length/n)-1;if(b<a)continue;out.push({name:'Crew '+String.fromCharCode(65+out.length),from:k===0?0:(signs[a-1].mi+signs[a].mi)/2,to:k===n-1?mi+1:(signs[b].mi+signs[b+1].mi)/2})}return out}
+async function load(){
+  if(!API){$('msg').textContent='The shared sheet isn\u2019t connected yet, so there\u2019s nothing to show.';$('login').hidden=false;return}
+  if(!pass){$('login').hidden=false;$('main').hidden=true;return}
+  let r;try{r=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'board',pass})})).json()}catch(e){$('stamp').textContent='No connection. Trying again in 30 seconds.';return}
+  if(r.error){if(/passcode/.test(r.error)){pass='';sessionStorage.removeItem('db-org');$('msg').textContent='That passcode didn\u2019t work.';$('login').hidden=false;$('main').hidden=true}else $('stamp').textContent=r.error;return}
+  $('login').hidden=true;$('main').hidden=false;render(r);
+}
+function render(r){
+  const ids=[...new Set([...Object.keys(BASE),...Object.keys(r.pins||{})])];
+  const courses=ids.map(id=>{const p=(r.pins||{})[id]||BASE[id];const signs=(p.signs||[]).slice().sort((a,b)=>a.mi-b.mi);const mi=Math.max(0,...signs.map(s=>s.mi));return{id,name:p.name||(BASE[id]||{}).name||id,signs,crews:p.crews||defaultCrews(signs,mi),m:(r.marks||{})[id]||{up:{},down:{},sweep:{}}}}).sort((a,b)=>b.signs.length-a.signs.length);
+  const pct=(n,d)=>d?Math.round(n/d*100):0,cnt=(o,f)=>Object.values(o).filter(f||(x=>1)).length;
+  $('kpis').innerHTML=courses.map(c=>{const T=c.signs.length,up=c.signs.filter(s=>c.m.up[s.id]).length,sw=c.signs.filter(s=>c.m.sweep[s.id]).length,dn=c.signs.filter(s=>c.m.down[s.id]).length;
+    const ms=c.signs.filter(s=>(c.m.down[s.id]||{}).s===2).length,rp=c.signs.filter(s=>(c.m.sweep[s.id]||{}).s===2).length;
+    const row=(l,n,cl)=>'<div class="row3"><span>'+l+'</span><div class="bar '+cl+'"><i style="width:'+pct(n,T)+'%"></i></div><span class="num">'+n+'/'+T+'</span></div>';
+    return '<article class="k"><h2>'+esc(c.name)+'</h2><div class="sub">'+T+' sign spots · '+pct(up,T)+'% up</div>'+row('Put up',up,'')+row('Checked',sw,'s')+row('Picked up',dn,'d')+
+      (ms||rp?'<div class="miss">'+(rp?rp+' replaced on race morning':'')+(rp&&ms?' · ':'')+(ms?ms+' missing at pickup':'')+'</div>':'')+
+      '<div class="crews">'+c.crews.map(cr=>{const l=c.signs.filter(s=>s.mi>=cr.from-0.01&&s.mi<=cr.to+0.01),u=l.filter(s=>c.m.up[s.id]).length;return '<div><span>'+esc(cr.name)+' · mi '+(+cr.from).toFixed(1)+'–'+Math.min(+cr.to,Math.max(0,...l.map(s=>s.mi))).toFixed(1)+'</span><b>'+u+'/'+l.length+' up</b></div>'}).join('')+'</div></article>'}).join('');
+  const nm=id=>{const c=courses.find(x=>x.id===id);return c?c.name:id},sg=(c,id)=>{const x=courses.find(k=>k.id===c);const s=x&&x.signs.find(q=>q.id===id);return s?s:null};
+  const verb={up:'placed',sweep:'checked',down:'picked up'};
+  $('feed').innerHTML=(r.recent||[]).map(e=>{const s=sg(e.c,e.id);const what=s?(CODES[s.code]||s.code)+(s.n>1?' ×'+s.n:'')+' · mile '+s.mi.toFixed(1):'sign '+e.id;
+    const v=e.s===0?'undid':e.s===2?(e.m==='down'?'found missing':'replaced'):verb[e.m];const cl=e.s===2?'m':e.m==='down'?'d':e.m==='sweep'?'s':'';
+    return '<div><time>'+clock(e.t)+'</time><span class="tag '+cl+'">'+esc(nm(e.c))+'</span><span><b>'+esc(e.n||'Someone')+'</b> '+v+' '+esc(what)+(e.p?' · <a href="'+esc(e.p)+'" target="_blank" rel="noopener">photo</a>':'')+'</span></div>'}).join('')||'<p class="empty">Nothing yet. Check-ins show up here as volunteers tap “Sign placed.”</p>';
+  const miss=[];courses.forEach(c=>c.signs.forEach(s=>{const d=c.m.down[s.id],w=c.m.sweep[s.id];if(d&&d.s===2)miss.push([c,s,'Missing at pickup',d]);if(w&&w.s===2)miss.push([c,s,'Replaced race morning',w])}));
+  $('missing').innerHTML=miss.map(([c,s,l,x])=>'<div><span class="tag m">'+esc(c.name)+'</span><span><b>'+esc(CODES[s.code]||s.code)+(s.n>1?' ×'+s.n:'')+'</b> · mile '+s.mi.toFixed(1)+' · '+l+' ('+esc(x.n)+')</span></div>').join('')||'<p class="empty">None reported.</p>';
+  const ppl={};(r.recent||[]).forEach(e=>{if(!ppl[e.n]||ppl[e.n].t<e.t)ppl[e.n]=e});
+  courses.forEach(c=>['up','sweep','down'].forEach(m=>Object.entries(c.m[m]).forEach(([id,x])=>{if(!ppl[x.n]||ppl[x.n].t<x.t)ppl[x.n]={t:x.t,c:c.id,id,m,n:x.n}})));
+  $('ppl').innerHTML=Object.values(ppl).sort((a,b)=>b.t-a.t).map(e=>{const s=sg(e.c,e.id);return '<div><time>'+ago(e.t)+'</time><span><b>'+esc(e.n||'Someone')+'</b> · '+esc(nm(e.c))+(s?' · near mile '+s.mi.toFixed(1):'')+'</span></div>'}).join('')||'<p class="empty">No one has checked in yet.</p>';
+  $('stamp').textContent='Updated '+clock(r.t||Date.now())+' · refreshes every 30 seconds';
+}
+$('go').onclick=()=>{pass=$('pass').value;sessionStorage.setItem('db-org',pass);$('msg').textContent='Checking…';load()};
+$('pass').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+load();timer=setInterval(()=>{if(document.visibilityState==='visible'&&pass)load()},30000);
+}
+</script>
+</body>
+</html>
