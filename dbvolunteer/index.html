@@ -379,8 +379,8 @@ async function flush(){
     online=true;await pull()}catch(e){online=navigator.onLine&&false}
   syncing=false;refreshView();draw();syncUi()}
 let pulling=null;function pull(){if(!API)return Promise.resolve();if(!pulling)pulling=pull1().finally(()=>{pulling=null});return pulling}
-async function pull1(){const r=await apiGet('a=state&c='+encodeURIComponent(RID)+'&v='+(eff?eff.version:0));
-  if(r.error)throw new Error(r.error);online=true;
+async function pull1(){const r=await apiGet('a=state&race='+encodeURIComponent(RID)+'&v='+(eff?eff.version:0));
+  if(r.error)throw new Error(r.error);if(r.race!==RID)throw new Error('script needs updating');online=true;
   marks=r.marks||marks;S.set('marks',marks);
   if(r.pins&&r.version>eff.version){const np=Object.assign({version:r.version},r.pins);const first=PLACEHOLDER||(!S.get('pins',null)&&eff.version===0);eff=np;S.set('pins',eff);
     if(!editing){if(first){loadPins(eff,true)}else{$('upd').hidden=false}}}

@@ -40,8 +40,10 @@ function setPasscode() {
 
 function doGet(e) {
   const q = (e && e.parameter) || {};
-  try { return out_(q.a === 'state' ? state_(clean_(q.c), Number(q.v || 0)) : { ok: true, service: 'coursemarking' }); }
-  catch (err) { return out_({ error: String(err.message || err) }); }
+  try {
+    if (q.a === 'state') return out_(Object.assign({ race: q.race }, state_(clean_(q.race), Number(q.v || 0)))); // Google reserves the names c and sid in URLs
+    return out_({ ok: true, service: 'coursemarking' });
+  }  catch (err) { return out_({ error: String(err.message || err) }); }
 }
 function doPost(e) {
   let b = {};

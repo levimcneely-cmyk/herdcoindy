@@ -2,7 +2,7 @@
 // App files: network first (so updates arrive), cache as fallback.
 // Libraries and fonts: cache first. USGS map tiles: cache first (public domain, saved for offline).
 // OpenStreetMap tiles and the shared sheet are never cached here.
-const SHELL = 'dbv-shell-v6', LIBS = 'dbv-libs-v1', TILES = 'dbv-tiles-v1';
+const SHELL = 'dbv-shell-v7', LIBS = 'dbv-libs-v1', TILES = 'dbv-tiles-v1';
 const APP = ['./', 'index.html', 'board.html', 'routes.js', 'config.js', 'geo.js', 'logo.png', 'icon-192.png', 'manifest.webmanifest', 'lib/leaflet.js', 'lib/leaflet.css'];
 const LIBURLS = [];
 

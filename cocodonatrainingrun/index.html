@@ -132,7 +132,7 @@ async function send(m,id,s,x){
 async function flush(){if(!API||busy)return;busy=true;syncUi();
   try{while(outbox.length){const o=outbox[0],q=Object.assign({},o);if(o.ph){const d=await photos.get(o.k).catch(()=>null);if(d)q.ph=d;else delete q.ph}
       const r=await post(q);if(r.error&&!/missing/.test(r.error))throw new Error('Sheet: '+r.error);const M=marks[o.m]||(marks[o.m]={});if(o.s>0)M[o.id]={s:o.s,n:o.n,t:o.t,p:r.photo||''};else delete M[o.id];G.set('marks',marks);outbox.shift();G.set('outbox',outbox);if(o.ph)photos.del(o.k).catch(()=>{})}
-    const r=await get('a=state&c='+E.id+'&v='+P.version);if(r.error)throw new Error('Sheet: '+r.error);online=true;why='';tries=0;marks=r.marks;G.set('marks',marks);
+    const r=await get('a=state&race='+E.id+'&v='+P.version);if(r.error)throw new Error('Sheet: '+r.error);if(r.race!==E.id)throw new Error('The Google script needs the updated code');online=true;why='';tries=0;marks=r.marks;G.set('marks',marks);
     if(r.pins&&r.version>P.version){pend=Object.assign({},r.pins,{version:r.version});G.set('pins',pend);if(!$('hi').hidden){load(pend,true);pend=null;welcome()}else{$('updTx').textContent=E.boss+' updated the course';$('upd').hidden=false}}
   }catch(e){why=e.name==='AbortError'?'The Sheet took too long to answer':e.message||String(e);tries++;if(tries===1&&navigator.onLine)setTimeout(flush,2500);else online=false} // one quiet retry: phones often drop the first request after waking
   busy=false;view()}
