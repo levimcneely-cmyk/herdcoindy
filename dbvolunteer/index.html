@@ -300,9 +300,12 @@ const nameOf=c=>CODES[c]||c;
 /* ================= map ================= */
 const map=L.map('map',{zoomControl:false});
 const USGS='https://basemap.nationalmap.gov/arcgis/rest/services/';
+// Full-detail aerial photos (public domain NAIP, about 2 feet per pixel) for zoom 16 and closer. The USGS tiles stop there.
+function closeUp(){const t=L.tileLayer('',{minZoom:16,maxZoom:19,maxNativeZoom:18,tileSize:512,keepBuffer:1,updateWhenIdle:true,attribution:'USDA NAIP'});
+  t.getTileUrl=function(c){const m=20037508.342789244,w=4*m/2**this._getZoomForUrl(),x=c.x*w-m,y=m-c.y*w;return 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox='+[x,y-w,x+w,y].map(v=>v.toFixed(2)).join(',')+'&bboxSR=3857&imageSR=3857&size=1024,1024&format=jpg&f=image'};return t}
 const BASES={street:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),
   topo:L.tileLayer(USGS+'USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'USGS The National Map'}),
-  sat:L.tileLayer(USGS+'USGSImageryTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'USGS The National Map'})};
+  sat:L.layerGroup([L.tileLayer(USGS+'USGSImageryTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'USGS The National Map'}),closeUp()])};
 let baseKey=G.get('base','street');if(!online&&baseKey==='street')baseKey='topo';
 function setBase(k){Object.values(BASES).forEach(l=>map.removeLayer(l));baseKey=k;BASES[k].addTo(map);document.querySelectorAll('[data-base]').forEach(b=>b.classList.toggle('on',b.dataset.base===k))}
 let tileErr=0;BASES.street.on('tileerror',()=>{if(!navigator.onLine&&++tileErr>2&&baseKey==='street'){setBase('topo');toast('No signal. Switched to your saved topo map.')}});
