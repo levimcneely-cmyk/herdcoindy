@@ -26,6 +26,11 @@ body.dirty{padding-bottom:calc(env(safe-area-inset-bottom) + 150px)}
 #m.add{cursor:crosshair;outline:4px solid var(--red2);outline-offset:-4px}
 .row{cursor:pointer}.chk{display:inline-block;background:#FFE2BF;color:#7A3E00;font-size:13px;font-weight:700;border-radius:20px;padding:1px 9px}
 .se{display:grid;grid-template-columns:1fr 86px 48px;gap:6px;margin:8px 0}.se button{padding:0}
+#smpB{position:sticky;top:0;z-index:1100;background:var(--tape);color:#111;display:flex;gap:10px;align-items:center;justify-content:center;padding:6px 10px 6px 16px}#smpB span{flex:1;max-width:560px}
+#pf{margin:14px 0 6px}#qrC svg{display:block;width:min(74vw,320px);height:auto;margin:12px auto;background:#fff;border-radius:14px}#poster{display:none}
+.vb{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 13px Ubuntu,sans-serif;box-shadow:0 1px 5px #0008}
+@media(min-width:900px){.w{max-width:1120px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}#m{height:62vh}#tS{max-width:760px}.brand{padding-left:28px;padding-right:28px}}
+@media print{body>*{display:none!important}body>#poster{display:block!important;text-align:center}body{background:#fff;padding:0}#poster img{height:60px;display:block;margin:0 auto}#poster img.b{height:250px;margin:22px auto}#poster h1{font-size:46px;color:#403764}#poster p{font-size:22px;margin:10px 0}#poster .s{font-size:18px}#poster svg{width:330px;height:330px}}
 details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px Ubuntu,sans-serif;color:var(--plum);padding:14px 0;cursor:pointer;min-height:48px}details[open]{padding-bottom:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
@@ -33,15 +38,18 @@ details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px 
 <body>
 <div class="brand"><img src="../aravaipa.png" alt="Aravaipa Running"><span>Course admin</span></div><div class="tape"></div>
 
-<section id="login" hidden><img src="../badge.png" alt="Cocodona 250"><h2>Training Run admin</h2>
+<section id="login" hidden><img src="../badge.webp" alt="Cocodona 250"><h2>Training Run admin</h2>
   <label for="pw">Passcode</label><input id="pw" type="password" autocomplete="current-password"><button class="go wide" id="pwGo" style="margin-top:12px">Open</button><p class="note" id="pwM"></p></section>
 
 <main id="app" hidden>
+<div id="smpB" hidden><span><b>Sample day.</b> Made-up crew, your real course.</span><button id="smpX">Exit</button></div>
 <div class="w"><div class="box warn" id="local" hidden style="margin-top:14px"><b>Preview mode.</b> The shared Sheet isn't connected yet, so check-ins and changes stay on this device.</div></div>
 <section id="tP" class="w">
   <div class="seg" id="pm" style="margin-top:14px"><button data-m="up">Marking</button><button data-m="sweep">Checking</button><button data-m="down">Pickup</button></div>
   <div class="big"><b id="pct"></b><span id="cnt"></span></div><div class="bar" style="height:18px"><i id="pb"></i></div><p class="note" id="stamp" style="margin-top:6px"></p>
-  <div id="iss"></div><h3>Sections</h3><div id="scs"></div><h3>Volunteers</h3><div id="ppl"></div><h3>Latest</h3><div id="feed"></div>
+  <div id="pf"></div>
+  <div class="box" id="empty" hidden><b>Nothing marked yet</b><p class="note" style="margin:2px 0 10px">Check-ins land here as your crew works. Want to see it in action?</p><button class="dk" id="smp">Show me a sample marking day</button></div>
+  <div class="cols"><div><div id="iss"></div><h3>Sections</h3><div id="scs"></div></div><div><h3>Volunteers</h3><div id="ppl"></div><h3>Latest</h3><div id="feed"></div></div></div>
 </section>
 <section id="tM" hidden><div id="m"></div><div class="w">
   <div id="mt"><button id="add">Add a marking</button><button id="bs">Satellite</button></div>
@@ -63,23 +71,27 @@ details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px 
 <nav><button data-t="P"></button><button data-t="M"></button><button data-t="S"></button></nav>
 </main>
 
+<div class="sheet" id="qr"><div class="top"><h2>Scan to start</h2><button id="qrX">Close</button></div><p id="qrT" style="font-weight:700"></p><div id="qrC"></div><p class="note" style="text-align:center">Volunteers point their camera here. No app store, no login.</p><button class="wide" id="qrP" style="margin-top:12px">Print a trailhead sign</button></div>
+<div id="poster"><img src="../aravaipa.png" alt=""><img class="b" src="../badge.webp" alt=""><h1>Marking crew,<br>scan here</h1><p id="poT"></p><div id="poC"></div><p class="s">Open it while you have signal and save the map to your phone.</p></div>
+
 <div class="sheet" id="ed"><div class="top"><h2 id="edH">Marking</h2><button id="edX">Close</button></div><p class="note" id="edI"></p>
   <label for="eC">Type</label><select id="eC"></select><div class="two"><div><label for="eM">Mile</label><input id="eM" inputmode="decimal"></div><div><label for="eN">How many</label><input id="eN" inputmode="numeric"></div></div>
   <label for="eT">Note for volunteers</label><input id="eT" maxlength="140"><button class="go wide" id="eS" style="margin-top:14px">Save</button><button class="wide" id="eD">Delete this marking</button></div>
 
-<script src="../event.js"></script><script src="../course.js"></script><script src="../lib/leaflet.js"></script><script src="../core.js"></script>
+<script src="../event.js"></script><script src="../course.js"></script><script src="../lib/leaflet.js"></script><script src="../core.js"></script><script src="../lib/qrcode.js" defer></script>
 <script>
 {
 const {E,API,$,esc,G,toast,post,svg,code,pin,line,place,from}=CM,clone=o=>JSON.parse(JSON.stringify(o)),clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const day=t=>new Date(t).toDateString()===new Date().toDateString()?clock(t):new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})+' '+clock(t);
 let pass='';try{pass=sessionStorage.getItem('cm-pass')||''}catch(e){}
-let live=Object.assign({version:0},clone(window.COURSE)),draft=G.get('draft',null),marks={up:{},sweep:{},down:{},issue:{}},recent=[],mode='up',tab='P',filt='key',P,LN,busy=false,at=null;
+let sample=false,crew=[];let live=Object.assign({version:0},clone(window.COURSE)),draft=G.get('draft',null),marks={up:{},sweep:{},down:{},issue:{}},recent=[],mode='up',tab='P',filt='key',P,LN,busy=false,at=null;
 const inS=(s,c,i,n)=>s.mi>=c.from-.001&&(s.mi<c.to-.001||i===n-1);
 if(!API){live=G.get('pins',null)||live}
 function use(){P=draft?draft.pins:live;P.signs.sort((a,b)=>a.mi-b.mi);LN=line(P.pts,P.anchors);$('pub').hidden=!draft;document.body.classList.toggle('dirty',!!draft);draw()}
 const edit=()=>{if(!draft)draft={base:live.version,pins:clone(live)};P=draft.pins};const save=()=>{if(!G.set('draft',draft))toast('This device is out of storage');use()};
 
 async function load(quiet){
+  if(sample)return;
   if(!API){marks=Object.assign(marks,G.get('marks',{}));at=Date.now();enter();return}
   if(!pass){$('login').hidden=false;return}if(busy)return;busy=true;
   try{const r=await post({a:'board',pass,c:E.id});if(r.error){if(/passcode/.test(r.error)){out(true);$('pwM').textContent=/many/.test(r.error)?r.error:'That passcode didn\u2019t work.'}else{toast(r.error,3500)}}
@@ -90,27 +102,30 @@ function enter(){$('login').hidden=true;$('app').hidden=false;$('local').hidden=
 function out(bad){pass='';try{sessionStorage.removeItem('cm-pass')}catch(e){}$('app').hidden=true;$('login').hidden=false;if(!bad)$('pwM').textContent=''}
 $('pwGo').onclick=()=>{pass=$('pw').value;try{sessionStorage.setItem('cm-pass',pass)}catch(e){}$('pwM').textContent='Checking';load()};$('pw').onkeydown=e=>{if(e.key==='Enter')$('pwGo').click()};$('out').onclick=()=>out();$('out').hidden=!API;
 
+addEventListener('resize',()=>{clearTimeout(load.r);load.r=setTimeout(()=>{if(P&&!$('app').hidden)draw()},200)});
 /* progress */
 const VERB={up:'placed',sweep:'checked',down:'picked up'};
 function progress(){const S=P.signs,M=marks[mode],pool=mode!=='up'&&S.some(s=>marks.up[s.id])?S.filter(s=>marks.up[s.id]||M[s.id]):S,n=pool.filter(s=>M[s.id]).length,p=pool.length?Math.floor(n/pool.length*100):0;
-  $('pct').textContent=p+'%';$('cnt').innerHTML=n+' of '+pool.length+'<br>markings '+VERB[mode];$('pb').style.width=p+'%';$('stamp').textContent=at?'Updated '+clock(at)+(API?'. Phones with no signal report once they get it back.':''):'';
+  $('pct').textContent=p+'%';$('cnt').innerHTML=n+' of '+pool.length+'<br>markings '+VERB[mode];$('pb').style.width=p+'%';$('empty').hidden=sample||S.some(s=>['up','sweep','down'].some(m=>marks[m][s.id]));$('stamp').textContent=sample?'':at?'Updated '+clock(at)+(API?'. Phones with no signal report once they get it back.':''):'';
   document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
   const secs=P.sections;$('scs').innerHTML=secs.map((c,i)=>{const l=pool.filter(s=>inS(s,c,i,secs.length)),k=l.filter(s=>M[s.id]).length;return '<div class="sc"><div><span>'+esc(c.name)+'</span><span>'+k+'/'+l.length+'</span></div><div class="bar"><i style="width:'+(l.length?k/l.length*100:0)+'%"></i></div><small>Mile '+(+c.from).toFixed(1)+' to '+Math.min(c.to,LN.total).toFixed(1)+'</small></div>'}).join('');
   const is=Object.entries(marks.issue||{}).sort((a,b)=>b[1].t-a[1].t),gone=P.signs.flatMap(s=>['sweep','down'].filter(m=>(marks[m][s.id]||{}).s===2).map(m=>[s,m,marks[m][s.id]]));
   $('iss').innerHTML=(is.length||gone.length?'<h3>Needs attention</h3>':'')+is.map(([id,x])=>'<div class="box warn"><b>'+esc(x.note||'Problem reported')+'</b><p class="note">'+esc(x.n)+', '+day(x.t)+(ph(x.p))+(x.lat?' · <a href="https://maps.apple.com/?ll='+(+x.lat)+','+(+x.lon)+'&q=Problem" target="_blank" rel="noopener">map</a>':'')+'</p><button data-fix="'+esc(id)+'" style="margin-top:8px">Mark resolved</button></div>').join('')+gone.map(([s,m,x])=>'<div class="ev"><time>Mile '+s.mi.toFixed(1)+'</time><span><b>'+esc(code(s.code).n)+'</b> '+(m==='down'?'was gone at pickup':'was gone and got replaced')+', '+esc(x.n)+'</span></div>').join('');
   const pp={};['up','sweep','down'].forEach(m=>Object.entries(marks[m]).forEach(([id,x])=>{const s=P.signs.find(q=>q.id===id);if(!s)return;const o=pp[x.n]||(pp[x.n]={n:0,t:0});o.n++;if(x.t>o.t){o.t=x.t;o.mi=s.mi}}));
+  crew=Object.entries(pp).map(([n,o])=>({name:n,mi:o.mi,t:o.t}));const W=$('pf').clientWidth;if(W)$('pf').innerHTML=CM.profile(P,W,W>700?190:150,{signs:pool,done:s=>!!M[s.id],people:crew});
   $('ppl').innerHTML=Object.entries(pp).sort((a,b)=>b[1].t-a[1].t).map(([n,o])=>'<div class="ev"><time>'+day(o.t)+'</time><span><b>'+esc(n)+'</b> last seen near mile '+o.mi.toFixed(1)+' · '+o.n+' done</span></div>').join('')||'<p class="note">Names show up here after the first check-in.</p>';
   let ev=recent;if(!API)ev=['up','sweep','down'].flatMap(m=>Object.entries(marks[m]).map(([id,x])=>({id,m,s:x.s,n:x.n,t:x.t}))).sort((a,b)=>b.t-a.t).slice(0,30);
   $('feed').innerHTML=ev.map(e=>{const s=P.signs.find(q=>q.id===e.id);const v=e.m==='issue'?(e.s?'reported a problem':'resolved a problem'):(e.s===0?'undid ':e.s===2?(e.m==='down'?'found gone: ':'replaced '):VERB[e.m]+' ')+esc(s?code(s.code).n.toLowerCase()+', mile '+s.mi.toFixed(1):'a removed marking');return '<div class="ev"><time>'+day(e.t)+'</time><span><b>'+esc(e.n)+'</b> '+v+ph(e.p)+'</span></div>'}).join('')||'<p class="note">Check-ins show up here as volunteers tap “Placed it.”</p>'}
 const ph=p=>/^https:\/\//.test(p||'')?' · <a href="'+esc(p)+'" target="_blank" rel="noopener">photo</a>':'';
 $('pm').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m;draw()}};
-$('iss').onclick=async e=>{const id=e.target.dataset.fix;if(!id)return;e.target.disabled=true;if(API){try{const r=await post({a:'resolve',pass,c:E.id,id,t:Date.now()});if(r.error)throw 0}catch(x){e.target.disabled=false;return toast('No connection. Try again.')}}else{const m=G.get('marks',{});if(m.issue)delete m.issue[id];G.set('marks',m)}delete marks.issue[id];draw()};
+$('iss').onclick=async e=>{const id=e.target.dataset.fix;if(!id)return;e.target.disabled=true;if(sample){}else if(API){try{const r=await post({a:'resolve',pass,c:E.id,id,t:Date.now()});if(r.error)throw 0}catch(x){e.target.disabled=false;return toast('No connection. Try again.')}}else{const m=G.get('marks',{});if(m.issue)delete m.issue[id];G.set('marks',m)}delete marks.issue[id];draw()};
 
 /* map and markings */
 let map,bl,rl=[],pl,sat=false,adding=false,cur=null,fitted=false;
 function mapInit(){if(map)return;map=L.map('m',{zoomControl:false});bl=CM.base('topo').addTo(map);pl=L.layerGroup().addTo(map);map.on('zoomend',pins);map.on('click',e=>{if(!adding)return;const q=LN.snap([e.latlng.lat,e.latlng.lng],0,LN.total);if(q.off>400)return toast('Tap closer to the course line');addMode(false);openEd(place(LN,{id:CM.newId('n'),mi:q.mi,code:'R',n:1,note:''}),true)})}
 function pins(){if(!map||!map._loaded)return;pl.clearLayers();const z=map.getZoom(),M=marks[mode];P.signs.forEach(s=>{if(z<12&&s.code==='P')return;const w=z<14?22:32,k=L.marker([s.lat,s.lon],{draggable:z>=13,icon:L.divIcon({className:'',iconSize:[w,w],html:pin(s,(M[s.id]?M[s.id].s===2?'miss ':'ok ':'')+(z<14?'sm':''))})});
   k.on('click',()=>openEd(s));k.on('dragend',e=>{const p=e.target.getLatLng(),q=LN.snap([p.lat,p.lng],s.mi-3,s.mi+3);if(q.off>400){toast('Keep it on the course line');return pins()}edit();const x=P.signs.find(y=>y.id===s.id);x.mi=q.mi;place(LN,x);delete x.chk;save();toast('Moved to mile '+x.mi.toFixed(1))});pl.addLayer(k)});
+  crew.forEach(c=>L.marker(LN.at(c.mi),{zIndexOffset:900,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,38],html:'<div class="vb">'+esc(c.name.trim().charAt(0).toUpperCase())+'</div>'})}).bindPopup('<b>'+esc(c.name)+'</b><br>Last seen near mile '+c.mi.toFixed(1)+', '+day(c.t)).addTo(pl));
   Object.values(marks.issue||{}).forEach(x=>{if(x.lat)L.marker([x.lat,x.lon],{icon:L.divIcon({className:'',iconSize:[32,32],html:'<div class="pin C">'+svg('warn')+'</div>'})}).bindPopup(esc(x.note)).addTo(pl)})}
 function mapDraw(){if(tab!=='M')return;mapInit();map.invalidateSize();rl.forEach(r=>r.remove());rl=CM.drawRoute(map,P.pts);if(!fitted){map.fitBounds(P.pts,{padding:[14,14]});fitted=true}pins();
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
@@ -126,11 +141,14 @@ $('eD').onclick=()=>{edit();P.signs=P.signs.filter(x=>x.id!==cur.s.id);save();cl
 
 /* setup */
 const url=i=>new URL('../',location.href).href.replace(/index\.html$/,'')+(i==null?'':'#s'+(i+1));
-function setup(){const row=(t,i)=>'<div class="row"><div class="g" style="flex:1"><b>'+esc(t)+'</b><div class="note">'+(i==null?'Volunteers pick their own section':'Opens on this section')+'</div></div><button data-l="'+(i==null?'':i)+'">Share</button></div>';
+function setup(){const row=(t,i)=>'<div class="row"><div class="g" style="flex:1"><b>'+esc(t)+'</b><div class="note">'+(i==null?'Volunteers pick their own section':'Opens on this section')+'</div></div><button data-q="'+(i==null?'':i)+'">QR</button><button data-l="'+(i==null?'':i)+'">Share</button></div>';
   $('links').innerHTML=row('Everyone')+(P.sections.length>1?P.sections.map((c,i)=>row(c.name,i)).join(''):'');
   const ck=P.signs.filter(s=>s.chk).length;$('ci').innerHTML='<b>'+LN.total.toFixed(1)+' miles, '+P.signs.length+' markings</b><p class="note">'+(live.version?'Published version '+live.version:'Starting version')+(ck?'. '+ck+' spots still need your check on the map.':'.')+'</p>';
   $('se').innerHTML=P.sections.map((c,i)=>'<div class="se"><input data-sn="'+i+'" value="'+esc(c.name)+'" aria-label="Section '+(i+1)+' name"><input data-st="'+i+'" inputmode="decimal" value="'+Math.min(c.to,LN.total).toFixed(1)+'" aria-label="Section '+(i+1)+' end mile"'+(i===P.sections.length-1?' disabled':'')+'><button data-sd="'+i+'" aria-label="Remove section">'+svg('wrong',20)+'</button></div>').join('')}
-$('links').onclick=async e=>{const b=e.target.closest('[data-l]');if(!b)return;const i=b.dataset.l===''?null:+b.dataset.l,u=url(i),t=E.name+' '+E.sub+' course marking'+(i==null?'':', '+P.sections[i].name);if(draft)toast('Publish first so they see your changes',3000);try{if(navigator.share)await navigator.share({title:t,text:t,url:u});else{await navigator.clipboard.writeText(u);toast('Link copied')}}catch(x){if(x.name!=='AbortError')prompt('Copy this link',u)}};
+const qrSvg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:8,margin:24,scalable:true})};
+function showQr(i){const t=i==null?'Everyone':P.sections[i].name,g=qrSvg(url(i));$('qrT').textContent=t;$('poT').textContent=i==null?E.name+' '+E.sub:t;$('qrC').innerHTML=g;$('poC').innerHTML=g;$('qr').classList.add('on')}
+$('qrX').onclick=()=>$('qr').classList.remove('on');$('qrP').onclick=()=>print();
+$('links').onclick=async e=>{const k=e.target.closest('[data-q]');if(k)return showQr(k.dataset.q===''?null:+k.dataset.q);const b=e.target.closest('[data-l]');if(!b)return;const i=b.dataset.l===''?null:+b.dataset.l,u=url(i),t=E.name+' '+E.sub+' course marking'+(i==null?'':', '+P.sections[i].name);if(draft)toast('Publish first so they see your changes',3000);try{if(navigator.share)await navigator.share({title:t,text:t,url:u});else{await navigator.clipboard.writeText(u);toast('Link copied')}}catch(x){if(x.name!=='AbortError')prompt('Copy this link',u)}};
 const reflow=()=>{let a=0;P.sections.sort((x,y)=>x.to-y.to).forEach(c=>{c.from=a;a=c.to});P.sections[P.sections.length-1].to=+LN.total.toFixed(1)};
 $('se').onchange=e=>{const n=e.target.dataset.sn,t=e.target.dataset.st;edit();if(n!=null)P.sections[n].name=e.target.value.trim()||'Section '+(+n+1);if(t!=null){const v=parseFloat(e.target.value);if(v>0&&v<LN.total){P.sections[t].to=v;reflow()}else toast('Pick a mile before the finish')}save()};
 $('se').onclick=e=>{const b=e.target.closest('[data-sd]');if(!b)return;if(P.sections.length<2)return toast('Keep at least one section');edit();P.sections.splice(+b.dataset.sd,1);reflow();save()};
@@ -144,12 +162,19 @@ $('gx').onclick=()=>$('gf').click();$('gf').onchange=async e=>{const f=e.target.
 $('csv').onclick=()=>{const q=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},w=(m,s)=>{const x=marks[m][s.id];return x?x.n+' '+day(x.t):''},r=[['Mile','Type','Count','Note','Latitude','Longitude','Placed','Checked','Picked up']].concat(P.signs.map(s=>[s.mi.toFixed(2),code(s.code).n,s.n,s.note,,,w('up',s),w('sweep',s),w('down',s)].map((v,i)=>i===4?s.lat:i===5?s.lon:v)));
   const t=r.map(a=>a.map((v,i)=>i===4||i===5?v:q(v)).join(',')).join('\r\n'),l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));l.download='cocodona-training-run-markings.csv';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),5000)};
 
-$('clr').onclick=async()=>{const b=$('clr');if(!b.dataset.y){b.dataset.y=1;b.textContent='Tap again to clear everything';setTimeout(()=>{delete b.dataset.y;b.textContent='Clear all check-ins'},5000);return}
+$('clr').onclick=async()=>{if(sample)return toast('Exit the sample day first');const b=$('clr');if(!b.dataset.y){b.dataset.y=1;b.textContent='Tap again to clear everything';setTimeout(()=>{delete b.dataset.y;b.textContent='Clear all check-ins'},5000);return}
   if(API){try{const r=await post({a:'clear',pass,c:E.id});if(r.error)throw 0}catch(e){return toast('No connection. Try again.')}}else G.set('marks',null);marks={up:{},sweep:{},down:{},issue:{}};recent=[];draw();toast('Cleared. Everyone starts at zero.')};
+
+/* sample day: made-up crew on the real course, never saved or sent */
+$('smp').onclick=()=>{sample=true;const S=P.signs,c=P.sections,now=Date.now(),mk={up:{},sweep:{},down:{},issue:{}},ev=[],by=(l,n,end)=>l.forEach((s,i)=>{const t=now-(end+(l.length-1-i)*11)*60000;mk.up[s.id]={s:1,n,t,p:''};ev.push({t,id:s.id,m:'up',s:1,n,p:''})}),sec=i=>S.filter(s=>c[i]&&inS(s,c[i],i,c.length));
+  const a=sec(0),b=sec(1),d=sec(2);by(a,'Ana',38);by(b.slice(0,Math.round(b.length*.42)),'Marcus',4);by(b.slice(Math.round(b.length*.74)).reverse(),'Priya',9);by(d.slice(0,Math.round(d.length*.6)),'Joel',21);
+  const p=LN.at(9.1);mk.issue.x={s:1,n:'Marcus',t:now-26*60000,p:'',note:'Tree down across the trail. Passable on foot. (mile 9.1)',lat:p[0],lon:p[1]};ev.push({t:now-26*60000,id:'x',m:'issue',s:1,n:'Marcus',p:''});
+  marks=mk;recent=ev.sort((x,y)=>y.t-x.t).slice(0,14);mode='up';at=now;$('smpB').hidden=false;draw();scrollTo(0,0)};
+$('smpX').onclick=()=>{sample=false;marks={up:{},sweep:{},down:{},issue:{}};recent=[];$('smpB').hidden=true;draw();load()};
 
 /* publish */
 $('undo').onclick=()=>{if($('undo').dataset.y){draft=null;G.set('draft',null);delete $('undo').dataset.y;$('undo').textContent='Discard';fitted=false;use();toast('Changes discarded')}else{$('undo').dataset.y=1;$('undo').textContent='Sure?';setTimeout(()=>{delete $('undo').dataset.y;$('undo').textContent='Discard'},4000)}};
-$('go').onclick=async()=>{const p=clone(draft.pins);delete p.version;if(!API){live=Object.assign(p,{version:live.version+1});G.set('pins',live);draft=null;G.set('draft',null);use();return toast('Saved on this device')}
+$('go').onclick=async()=>{if(sample)return toast('Exit the sample day first');const p=clone(draft.pins);delete p.version;if(!API){live=Object.assign(p,{version:live.version+1});G.set('pins',live);draft=null;G.set('draft',null);use();return toast('Saved on this device')}
   $('go').disabled=true;$('go').textContent='Publishing';try{const r=await post({a:'pins',pass,c:E.id,base:draft.base,pins:p,by:E.boss});
     if(r.ok){live=Object.assign(p,{version:r.version});draft=null;G.set('draft',null);use();toast('Live on every phone')}
     else if(r.conflict){if(confirm('Someone else published while you were editing. Replace their version with yours?')){draft.base=r.version;G.set('draft',draft);toast('Tap Publish again')}else{await load()}}

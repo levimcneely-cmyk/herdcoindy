@@ -8,7 +8,7 @@ window.EVENT = {
   name: 'Cocodona', sub: 'Training Run', host: 'Aravaipa Running',
   date: 'Saturday, April 3, 2027', place: 'Black Canyon City to Crown King', miles: 36.6,
   boss: 'Steve',
-  logo: 'aravaipa.png', badge: 'badge.png', // cut from a screenshot; swap in the original files when Aravaipa sends them
+  logo: 'aravaipa.png', badge: 'badge.webp', // cut from a screenshot; swap in the original files when Aravaipa sends them
   // GPX handling: where the course starts, and where to cut a longer race file
   start: [34.08283, -112.1573],
   cut: { near: [34.20607, -112.33901], from: 34, to: 40, name: 'Crown King' },

@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#403764">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Coco Marking">
+<meta property="og:title" content="Cocodona Training Run course marking"><meta property="og:description" content="Pick your section, follow the course, and check off each marking. Works with no signal."><meta property="og:image" content="https://herdcoindy.com/cocodonatrainingrun/share.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <title>Cocodona Training Run · Course marking</title>
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="theme.css">
@@ -28,7 +29,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #card.near{background:var(--sun);color:var(--ink);border-bottom-color:var(--red2)}
 #bdg .pin{width:66px;height:66px;border-radius:14px;box-shadow:none}#bdg .pin .ic{width:42px;height:42px;stroke-width:2.8}#bdg .pin b{font-size:15px;line-height:22px;padding:0 8px;border-radius:12px}
 #tx{flex:1}#what{font:700 clamp(19px,5.6vw,24px)/1.1 Ubuntu,sans-serif;letter-spacing:-.02em}
-#sub{font-size:15px;margin-top:3px}#nt{font-size:15px;line-height:1.3;margin-top:2px;color:#E4DFF6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#nt:empty{display:none}#card.near #nt{color:#3a3f45}
+#sub{font-size:15px;margin-top:3px}#nt{font-size:15px;line-height:1.3;margin-top:2px;color:#E4DFF6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#nt:empty{display:none}#card.near #nt{color:#3a3f45}
 #dist{font:700 clamp(22px,6.6vw,29px)/1 Ubuntu,sans-serif;text-align:right;white-space:nowrap;letter-spacing:-.03em}#dist span{display:block;font:400 14px/1.2 Lato,sans-serif;letter-spacing:0;margin-top:3px}
 #pills{display:flex;gap:6px;margin-top:7px}.pill{display:inline-flex;gap:6px;align-items:center;background:#fff;color:var(--ink);border-radius:20px;padding:4px 11px;font-size:14px;font-weight:700;box-shadow:0 2px 8px #0004}
 .pill{pointer-events:auto;cursor:pointer}.pill i{width:9px;height:9px;border-radius:50%;background:var(--green)}.pill.wait i{background:var(--tape)}
@@ -39,6 +40,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #bar .r{display:flex;gap:8px}#bar .s{width:56px;flex:none;padding:0;background:var(--plum);color:#fff;box-shadow:0 4px 14px #0005}#bar .s,#done{min-height:62px}#bar .s.on{background:#1277E8}
 #done{flex:1;font-size:clamp(16px,4.9vw,19px);white-space:nowrap;box-shadow:0 4px 14px #0005;padding:0 8px}#alt{background:#fff;box-shadow:inset 0 0 0 2px var(--red),0 4px 14px #0004;color:var(--red)}
 #act{display:flex;gap:8px;align-items:center;background:var(--green);color:#fff;border-radius:12px;padding:8px 8px 8px 14px;box-shadow:0 6px 20px #0006;font-weight:700}#act span{flex:1}#act button{box-shadow:none;color:var(--ink);padding:0 12px}
+#coach{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:1001;max-width:640px;margin:0 auto;background:var(--sun);border:3px solid var(--tape);border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:17px;line-height:1.3;box-shadow:0 6px 20px #0005}#coach span{flex:1}
+body.tour #act,body.tour #alt{display:none}body.hit #done{animation:hit 1s ease-in-out infinite}@keyframes hit{50%{box-shadow:0 0 0 7px var(--tape)}}
 .leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 80px)}
 .leaflet-popup-content{font-size:15px;line-height:1.4}
 #list input{width:28px;height:28px;min-height:0;flex:none;accent-color:var(--green)}#list .mi{min-height:44px;background:none;box-shadow:none;padding:0 4px}
@@ -55,6 +58,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
     <h1>Training Run<br>course marking</h1><p class="when" id="when"></p>
     <label for="nm">Your name</label><input id="nm" autocomplete="name" enterkeyhint="done">
     <label>Which section are you marking?</label><div id="secs"></div>
+    <button class="wide" id="tour" style="margin-top:14px">First time? Take a one-minute test run</button>
     <p class="ft"><a href="https://herdcoindy.com">© 2026 Herd Co Indy LLC</a> · Greenwood / Indianapolis, Indiana</p>
   </div>
 </div>
@@ -66,6 +70,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
   <div id="upd" hidden><span id="updTx"></span><button id="updGo" class="dk">Load it</button></div>
 </div>
 
+<div id="coach" hidden><span id="coTx"></span><button id="coX">Exit</button></div>
 <div id="bar">
   <div id="act" hidden><span id="actTx"></span><button id="actP">Add photo</button><button id="actU">Undo</button></div>
   <button id="alt" hidden></button>
@@ -73,7 +78,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 </div>
 <input type="file" id="pic" accept="image/*" capture="environment" hidden>
 
-<div class="sheet" id="sL"><div class="top"><h2>Markings</h2><button data-x>Close</button></div><p class="note" id="sum"></p><div id="pack"></div><div id="list"></div></div>
+<div class="sheet" id="sL"><div class="top"><h2>Markings</h2><button data-x>Close</button></div><p class="note" id="sum"></p><div id="pf" style="margin:10px 0 0"></div><div id="pack"></div><div id="list"></div></div>
 
 <div class="sheet" id="sSave"><div class="top"><h2>Save the map first</h2><button data-x>Close</button></div>
   <p>Most of this course has no cell signal. Save the map now, while you have Wi-Fi.</p>
@@ -93,6 +98,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
   <h3>You</h3><button class="wide" id="mSec">Change my name or section</button>
   <p class="ft"><a href="https://herdcoindy.com">© 2026 Herd Co Indy LLC</a> · Greenwood / Indianapolis, Indiana</p>
 </div>
+
+<div class="sheet" id="sEnd"><div class="top"><h2>That's all there is to it</h2></div><p>Walk, place, tap. The app finds the next one for you, even with no signal. <span class="boss"></span> sees your progress once your phone reconnects.</p><p class="note" style="margin-top:8px">Nothing from the test run was sent.</p><button class="go wide" id="endGo" style="margin-top:14px">Pick my section</button></div>
 
 <div class="sheet" id="sI"><div class="top"><h2>Report a problem</h2><button data-x>Close</button></div>
   <p class="note">A washed-out trail, a locked gate, or markings torn down. <span class="boss"></span> sees it with your location.</p>
@@ -142,17 +149,22 @@ $('sync').onclick=()=>{if(!API||sim!=null)return;toast(why?why+'. Trying again.'
 addEventListener('online',flush);addEventListener('offline',()=>{online=false;syncUi()});setInterval(()=>{if(document.visibilityState==='visible')flush()},25000);
 
 /* next marking */
+function profUi(){const[x,y]=range();$('pf').innerHTML=CM.profile(P,$('sL').clientWidth-32,130,{from:x,to:y,signs,done:s=>!!V[mode][s.id],here:prog})}
 const mine=()=>{let a=signs.filter(inS);if(mode!=='up'&&a.some(s=>V.up[s.id]))a=a.filter(s=>V.up[s.id]||V[mode][s.id]);return a};
 const todo=()=>mine().filter(s=>!V[mode][s.id]);
 function next(){let l=todo();if(dir<0)l=l.reverse();if(prog==null)return l[0]||null;return l.find(s=>(s.mi-prog)*dir>=-.05)||null}
 const near=m=>m<.1?Math.max(0,Math.round(m*528)*10)+' ft':m.toFixed(m<1?2:1)+' mi';
-function view(){merge();
-  pinL.clearLayers();const nx=next(),z=map._loaded?map.getZoom():12,sm=z<14;
-  signs.forEach(s=>{const st=V[mode][s.id],isN=nx&&nx.id===s.id;if(z<12&&s.code==='P'&&!isN)return;const w=sm&&!isN?22:32;
-    L.marker([s.lat,s.lon],{zIndexOffset:isN?500:0,icon:L.divIcon({className:'',iconSize:[w,w],html:pin(s,(st?st.s===2?'miss ':'ok ':'')+(inS(s)?'':'out ')+(isN?'nx':sm?'sm':''))})}).on('click',e=>L.popup({offset:[0,-8]}).setLatLng([s.lat,s.lon]).setContent(about(s)).openOn(map)).addTo(pinL)});
+let nxId=null;
+function view(){merge();pins();
   card();list();syncUi();
   $('done').innerHTML=svg('check')+'<span>'+MODE[mode].b+'</span>';$('alt').hidden=!MODE[mode].alt||!$('act').hidden;$('alt').textContent=MODE[mode].alt||'';
-  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));document.querySelectorAll('[data-dir]').forEach(b=>b.classList.toggle('on',+b.dataset.dir===dir))}
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));document.querySelectorAll('[data-dir]').forEach(b=>b.classList.toggle('on',+b.dataset.dir===dir));}
+// GPS ticks come every second or so. Redraw the pins only when the next marking changes, to save battery.
+function tick(){const n=next();if((n&&n.id)!==nxId)pins();card();syncUi()}
+function pins(){
+  pinL.clearLayers();const nx=next();nxId=nx&&nx.id;const z=map._loaded?map.getZoom():12,sm=z<14;
+  signs.forEach(s=>{const st=V[mode][s.id],isN=nx&&nx.id===s.id;if(z<12&&s.code==='P'&&!isN)return;const w=sm&&!isN?22:32;
+    L.marker([s.lat,s.lon],{zIndexOffset:isN?500:0,icon:L.divIcon({className:'',iconSize:[w,w],html:pin(s,(st?st.s===2?'miss ':'ok ':'')+(inS(s)?'':'out ')+(isN?'nx':sm?'sm':''))})}).on('click',e=>L.popup({offset:[0,-8]}).setLatLng([s.lat,s.lon]).setContent(about(s)).openOn(map)).addTo(pinL)})}
 const who=id=>['up','sweep','down'].map(m=>{const x=V[m][id];return x?(x.s===2?(m==='down'?'Already gone':'Replaced'):MODE[m].v)+' by '+esc(x.n)+', '+T(x.t):''}).filter(Boolean).join('<br>');
 const about=s=>{const f=from(LN,s.mi),w=who(s.id);return '<b>'+esc(code(s.code).n)+(s.n>1?' x'+(+s.n):'')+'</b><br>Mile '+s.mi.toFixed(1)+(s.note?'<br>'+esc(s.note):'')+(f?'<br>Runners come from the '+f:'')+(w?'<br><span class="note">'+w+'</span>':'')};
 function card(){const c=$('card'),s=next(),left=todo().length;
@@ -163,7 +175,7 @@ function card(){const c=$('card'),s=next(),left=todo().length;
   const d=Math.max(0,(s.mi-prog)*dir),k=mode+s.id;$('dist').innerHTML=near(d)+'<span>'+(d<.03?'right here':'ahead')+'</span>';c.classList.toggle('near',d<.03);
   if(d<.03&&said[k]!==2){said[k]=2;ding();say(phrase(s)+', right here.')}else if(d>=.03&&d<.12&&!said[k]){said[k]=1;say(phrase(s)+' in '+Math.round(d*52.8)*100+' feet.')}}
 const phrase=s=>(mode==='down'?'Pick up ':mode==='sweep'?'Check ':'')+code(s.code).say+(s.n>1?', '+s.n+' of them':'');
-function list(){const a=mine(),n=a.length-todo().length,t={};$('sum').textContent=n+' of '+a.length+' '+MODE[mode].ok+(sec>=0&&secs[sec]?' in '+secs[sec].name:'');
+function list(){const a=mine(),n=a.length-todo().length,t={};if($('sL').classList.contains('on'))profUi();$('sum').textContent=n+' of '+a.length+' '+MODE[mode].ok+(sec>=0&&secs[sec]?' in '+secs[sec].name:'');
   a.forEach(s=>t[s.code]=(t[s.code]||0)+(+s.n||1));$('pack').innerHTML=mode==='up'?'<h3>Pack this</h3><div class="pack">'+Object.keys(t).sort((x,y)=>t[y]-t[x]).map(k=>'<span>'+pin({code:k},'sm')+'<b>'+t[k]+'</b> '+esc(code(k).n)+'</span>').join('')+'</div>':'';
   $('list').innerHTML=a.map(s=>{const st=V[mode][s.id],w=who(s.id);return '<div class="row"><input type="checkbox" data-id="'+esc(s.id)+'"'+(st?' checked':'')+' aria-label="'+esc(code(s.code).n)+' at mile '+s.mi.toFixed(1)+'"><div><b>'+esc(code(s.code).n)+(s.n>1?' x'+(+s.n):'')+'</b>'+(s.note?'<div class="note">'+esc(s.note)+'</div>':'')+(w?'<div class="note">'+w+'</div>':'')+'</div><button class="mi" data-go="'+esc(s.id)+'">Mile '+s.mi.toFixed(1)+'</button></div>'}).join('')}
 
@@ -181,7 +193,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function here(p){pos=p;dot.setLatLng(p);if(!map.hasLayer(dot))dot.addTo(map);
   let q=prog==null?LN.snap(p,...range()):LN.snap(p,prog-1,prog+1);if(q.off>150)q=LN.snap(p,0,LN.total);
   far=q.off>1600;prog=far?null:q.mi;$('warn').hidden=far||q.off<75;
-  if(follow&&!far)map.setView(p,Math.max(map.getZoom(),16));view()}
+  if(follow&&!far)map.setView(p,Math.max(map.getZoom(),16),sim!=null?{animate:false}:{});tick()}
 let gps=null;function startGps(){if(gps!=null||!navigator.geolocation)return;gps=navigator.geolocation.watchPosition(g=>{if(sim==null&&g.coords.accuracy<200)here([g.coords.latitude,g.coords.longitude])},e=>{if(sim==null&&e.code===1)$('dist').innerHTML='<span>Turn on<br>location</span>'},{enableHighAccuracy:true,maximumAge:3000})}
 $('sim').oninput=e=>{sim=+e.target.value;$('simT').textContent='Practicing at mile '+sim.toFixed(1);$('simX').hidden=false;prog=sim;follow=true;fUi();here(LN.at(sim))};
 $('simX').onclick=()=>{last=null;$('act').hidden=true;sim=null;PR={};far=false;prog=null;said={};$('simX').hidden=true;$('simT').textContent='Using real GPS';dot.remove();pos=null;view()};
@@ -189,14 +201,14 @@ $('simX').onclick=()=>{last=null;$('act').hidden=true;sim=null;PR={};far=false;p
 /* buttons */
 $('bL').innerHTML=svg('list');$('bG').innerHTML=svg('gps');$('bM').innerHTML=svg('menu');
 const open=id=>document.querySelectorAll('.sheet').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>open());
-$('bL').onclick=()=>open('sL');$('bM').onclick=()=>{saveUi();open('sM')};map.on('click',()=>open());
+$('bL').onclick=()=>{open('sL');profUi()};$('bM').onclick=()=>{saveUi();open('sM')};map.on('click',()=>open());
 const fUi=()=>$('bG').classList.toggle('on',follow);$('bG').onclick=()=>{follow=!follow;fUi();if(follow&&pos)map.setView(pos,16);else if(follow)toast('Waiting for GPS')};map.on('dragstart',()=>{follow=false;fUi()});
-map.on('zoomend',view);
+map.on('zoomend',pins);
 async function act(s,st){await send(mode,s.id,st);last={s,st,m:mode};$('actTx').textContent=(st===2?(mode==='down'?'Already gone':'Replaced'):MODE[mode].v)+' at mile '+s.mi.toFixed(1);$('actP').hidden=!API||sim!=null;$('act').hidden=false;$('alt').hidden=true;clearTimeout(act.t);act.t=setTimeout(hideAct,9000)}
 function hideAct(){$('act').hidden=true;view()}
 function tap(st){const s=next();if(!s)return toast(todo().length?'Open the list to check off the ones behind you':'Everything here is done');
   const d=prog==null?null:Math.abs(s.mi-prog);if(d!=null&&d>.25&&tap.id!==s.id){tap.id=s.id;setTimeout(()=>tap.id=null,5000);return toast('That one is '+near(d)+' away. Tap again if you mean it.',3200)}tap.id=null;act(s,st)}
-$('done').onclick=()=>tap(1);$('alt').onclick=()=>tap(2);
+$('done').onclick=()=>tour?tourTap():tap(1);$('alt').onclick=()=>tap(2);
 $('actU').onclick=()=>{if(last)send(last.m,last.s.id,0);last=null;hideAct();toast('Undone')};
 $('actP').onclick=()=>{waitPic=last;clearTimeout(act.t);$('pic').click()};$('iPic').onclick=()=>{waitPic='issue';$('pic').click()};let issPh=null;
 $('pic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!waitPic)return;try{const u=await shrink(f);if(waitPic==='issue'){issPh=u;$('iPic').textContent='Photo added'}else{await send(waitPic.m,waitPic.s.id,waitPic.st,{ph:u});hideAct();toast('Photo saved')}}catch(x){toast('Couldn\u2019t read that photo')}};
@@ -218,6 +230,15 @@ all('data-save',b=>b.onclick=async()=>{if(!('caches'in window))return toast('Thi
   const u=tiles(),c=await caches.open(TILES);let i=0,n=0,bad=0;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});all('data-saveBar',e=>e.hidden=false);all('data-save',e=>e.disabled=true);
   await Promise.all([1,2,3,4,5,6].map(async()=>{while(i<u.length){const x=u[i++];try{if(!await c.match(x)){const r=await fetch(x);if(r.ok)await c.put(x,r);else bad++}}catch(e){bad++}n++;all('data-saveBar',e=>e.firstElementChild.style.width=n/u.length*100+'%')}}));
   all('data-save',e=>e.disabled=false);all('data-saveBar',e=>e.hidden=true);if(bad>u.length*.03)toast('Only part of the map saved. Try again on Wi-Fi.',3500);else{G.set('saved',{t:Date.now(),k:sKey()});setBase('topo');toast('Map saved. You\u2019re good with no signal.',2800);open()}saveUi()});
+
+/* test run: walks the course by itself and stops at each marking until you tap */
+let tour=null;
+function tourOn(){PR={};said={};tour={keep:{sec,mode,dir},n:0,wait:false};sec=-1;mode='up';dir=1;sim=prog=2.52;follow=true;$('hi').hidden=true;map.invalidateSize();map.setView(LN.at(sim),16,{animate:false});document.body.classList.add('tour');$('coach').hidden=false;$('coTx').textContent='You\u2019re on the course. Watch the distance count down.';fUi();view();here(LN.at(sim));tour.go=setTimeout(leg,1500)}
+function leg(){if(!tour)return;const s=next();if(!s){tourOff(true);return open('sEnd')}const a=sim,b=s.mi-.004,t0=performance.now(),ms=Math.min(5200,1800+(b-a)*9000);$('coTx').textContent=tour.n===0?'You\u2019re on the course. Watch the distance count down.':tour.n===1?'Nice. Next one coming up.':'It goes like this all the way to Crown King.';
+  (function f(){if(!tour)return;const k=Math.min(1,(performance.now()-t0)/ms),e=k<.5?2*k*k:1-(2-2*k)**2/2;sim=a+(b-a)*e;prog=sim;here(LN.at(sim));if(k<1)return requestAnimationFrame(f);tour.wait=true;document.body.classList.add('hit');$('coTx').textContent=s.note?'Tricky spots get a note, like this one. Put it up, then tap Placed it.':'You\u2019re here. Hang the '+code(s.code).n.toLowerCase()+', then tap Placed it.'})()}
+function tourTap(){if(!tour.wait)return toast('Almost there');tour.wait=false;document.body.classList.remove('hit');send('up',next().id,1);if(++tour.n>=3){$('coTx').textContent='Three down.';tour.go=setTimeout(()=>{tourOff(true);open('sEnd')},900)}else tour.go=setTimeout(leg,700)}
+function tourOff(done){if(!tour)return;clearTimeout(tour.go);({sec,mode,dir}=tour.keep);tour=null;document.body.classList.remove('tour','hit');$('coach').hidden=true;sim=null;PR={};prog=null;said={};far=false;pos=null;dot.remove();view();if(!done)welcome()}
+$('tour').onclick=tourOn;$('coX').onclick=()=>tourOff();$('endGo').onclick=()=>{open();welcome()};
 
 /* welcome */
 function welcome(){$('hi').hidden=false;$('nm').value=$('nm').value||me;const row=(i,t,a,b)=>{const l=signs.filter(s=>i<0||s.mi>=a-.001&&(s.mi<b-.001||i===secs.length-1));return '<button class="sec'+(i<0?' all':'')+'" data-s="'+i+'"><span><b>'+esc(t)+'</b><small>Mile '+a.toFixed(1)+' to '+Math.min(b,LN.total).toFixed(1)+' · '+l.length+' markings</small></span>'+svg('right')+'</button>'};

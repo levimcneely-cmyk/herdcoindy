@@ -23,6 +23,7 @@ label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
 .box.warn{background:#FFF1DE;border-color:#F0B774}
 .bar{height:12px;background:#E6E2D2;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);border-radius:6px}
 /* course tape: orange with black dots, the marking volunteers hang */
+.prof{display:block;max-width:100%;overflow:visible}.prof text{font:700 13px Lato,sans-serif}
 .tape{height:14px;background:radial-gradient(circle,#111 2.6px,transparent 3px) 0 0/14px 14px var(--tape)}
 .hero{position:relative;overflow:hidden;background:var(--sky);color:#fff}
 .hero svg.land{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%}

@@ -48,7 +48,7 @@ const from = (L, mi) => mi < 0.05 ? '' : DIRS[Math.round(brg(L.at(mi), L.at(mi -
 /* GPX: reads CalTopo, Ride with GPS and Garmin exports, including files that hold several tracks */
 function parseGPX(text) {
   const tracks = [], chunks = text.match(/<trk\b[\s\S]*?<\/trk>|<rte\b[\s\S]*?<\/rte>/g) || [];
-  chunks.forEach(t => { const pts = []; for (const m of t.matchAll(/<(?:trkpt|rtept)\b([^>]*)>/g)) { const a = /lat=["']([-\d.]+)/.exec(m[1]), o = /lon=["']([-\d.]+)/.exec(m[1]); if (!a || !o) continue; const q = [+(+a[1]).toFixed(6), +(+o[1]).toFixed(6)], l = pts[pts.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) pts.push(q) } if (pts.length > 1) tracks.push(pts) });
+  chunks.forEach(t => { const pts = []; for (const m of t.matchAll(/<(?:trkpt|rtept)\b([^>]*)>(?:\s*<ele>([-\d.]+))?/g)) { const a = /lat=["']([-\d.]+)/.exec(m[1]), o = /lon=["']([-\d.]+)/.exec(m[1]); if (!a || !o) continue; const q = [+(+a[1]).toFixed(6), +(+o[1]).toFixed(6)]; if (m[2]) q.push(+m[2]); const l = pts[pts.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) pts.push(q) } if (pts.length > 1) tracks.push(pts) });
   if (!tracks.length) throw new Error('No route found in that file. Export it as GPX.');
   return tracks;
 }
@@ -70,6 +70,13 @@ function pickRoute(tracks) {
   for (;;) { let bi = -1, bd = 300, rev = false; left.forEach((t, i) => { const a = dist(end(out), t[0]), b = dist(end(out), end(t)); if (a < bd) { bd = a; bi = i; rev = false } if (b < bd) { bd = b; bi = i; rev = true } }); if (bi < 0) break; const t = left.splice(bi, 1)[0]; out = out.concat(rev ? t.slice().reverse() : t) }
   return out;
 }
+// Elevation in feet every tenth of a mile, lightly smoothed
+function climb(pts, cum, total) {
+  const h = pts.map((p, i) => [cum[i], p[2]]).filter(x => x[1] != null); if (h.length < 20) return null;
+  const at = mi => { let a = 0, b = h.length - 1; while (b - a > 1) { const m = (a + b) >> 1; h[m][0] <= mi ? a = m : b = m } const t = (mi - h[a][0]) / ((h[b][0] - h[a][0]) || 1); return h[a][1] + (h[b][1] - h[a][1]) * Math.max(0, Math.min(1, t)) };
+  const out = []; for (let k = 0; k <= Math.round(total * 10); k++) { const m = Math.min(total, k / 10); out.push(Math.round((at(Math.max(0, m - .04)) + at(m) * 2 + at(Math.min(total, m + .04))) / 4 * 3.28084)) }
+  return out;
+}
 let seq = 0; const newId = p => p + Date.now().toString(36) + (seq++).toString(36);
 function place(L, s) { const p = L.at(s.mi); s.mi = +s.mi.toFixed(2); s.lat = +p[0].toFixed(6); s.lon = +p[1].toFixed(6); return s }
 function findTurn(L, mi, dir) { let best = null, bs = 20; for (let d = -0.3; d <= 0.3; d += 0.01) { const m = mi + d; if (m < 0.03 || m > L.total - 0.03) continue; const t = L.turn(m); if (dir === 'L' && t > 0 || dir === 'R' && t < 0) continue; const sc = Math.min(Math.abs(t), 110) - 130 * Math.abs(d); if (Math.abs(t) > 35 && sc > bs) { bs = sc; best = { mi: m, t } } } return best }
@@ -81,14 +88,16 @@ function buildCourse(text) {
   let pts = pickRoute(parseGPX(text)), L = line(pts), full = L.total, trimmed = false;
   const cps = checkpoints(text), stop = E.cut && L.total > E.cut.to + 1 ? L.snap(E.cut.near, E.cut.from, E.cut.to).mi : null;
   if (stop) { const e = L.at(stop); pts = pts.filter((p, i) => L.cum[i] < stop).concat([e]); trimmed = true }
+  const raw = pts, rawC = line(pts).cum;
   pts = simplify(pts, 2.5).map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]); L = line(pts);
   const anchors = []; cps.sort((a, b) => a.mi - b.mi).forEach(c => { if (c.mi > L.total * 1.08) return; const s = L.snap(c.p, c.mi * 0.9 - 0.3, c.mi * 1.1 + 0.3); if (s.off < 200 && (!anchors.length || s.mi > anchors[anchors.length - 1][0] + 0.5)) anchors.push([+s.mi.toFixed(3), c.mi]) });
   L = line(pts, anchors);
+  const prof = climb(raw, official(rawC, anchors), L.total);
   if (E.start && dist(pts[0], E.start) > 8000) throw new Error('That route starts ' + Math.round(dist(pts[0], E.start) / MI) + ' miles from the ' + E.name + ' start. Check the file.');
   let signs = E.key.filter(k => k.mi < L.total).map(k => { const s = { id: newId('k'), mi: k.mi, code: k.code || 'C', n: 1, note: k.note, chk: 1 }; if (k.turn) { const t = findTurn(L, k.mi, k.turn); if (t) { s.mi = t.mi; s.code = t.t < 0 ? 'L' : 'R' } else if (k.turn !== '?') s.code = k.turn } return place(L, s) });
   signs = fillGaps(L, signs, E.gap);
   const sections = E.sections.filter(s => s.from < L.total).map(s => Object.assign({}, s, { to: +Math.min(s.to, L.total).toFixed(1) }));
-  return { name: E.name + ' ' + E.sub, mi: +L.total.toFixed(1), pts, anchors, signs, sections, full: +full.toFixed(1), trimmed };
+  return { name: E.name + ' ' + E.sub, mi: +L.total.toFixed(1), pts, anchors, prof, signs, sections, full: +full.toFixed(1), trimmed };
 }
 
 /* photos wait in IndexedDB, because a day with no signal can outgrow localStorage */
@@ -108,6 +117,20 @@ function closeUp() {
 const base = k => k === 'sat' ? L_.layerGroup([cached('USGSImageryTopo'), closeUp()]) : cached('USGSTopo');
 const L_ = window.L;
 function drawRoute(map, pts) { return [['#fff', 9, .9], ['#403764', 6, 1], ['#DC5045', 3, 1]].map(([color, weight, opacity]) => L_.polyline(pts, { color, weight, opacity, interactive: false }).addTo(map)) }
+// The climb profile. It fills in green as markings go up. o: {signs, done(s), from, to, here, people:[{mi,name}]}
+function profile(P, w, h, o) {
+  const pf = P.prof || (window.COURSE && window.COURSE.prof); if (!pf || w < 80) return '';
+  const T = line(P.pts, P.anchors).total, a = o.from || 0, b = Math.min(o.to || T, T), top = 30, bot = h - 20, i0 = Math.floor(a * 10), i1 = Math.min(pf.length - 1, Math.ceil(b * 10)), cut = pf.slice(i0, i1 + 1), lo = Math.min(...cut), hi = Math.max(...cut), pad = (hi - lo) * .12 + 20;
+  const X = m => (m - a) / (b - a) * w, Y = f => bot - (f - lo + pad) / (hi - lo + pad) * (bot - top), ft = m => { const k = Math.max(0, Math.min(pf.length - 1, m * 10)), i = Math.floor(k); return pf[i] + ((pf[i + 1] == null ? pf[i] : pf[i + 1]) - pf[i]) * (k - i) };
+  const ln = (x, y) => { let d = ''; for (let m = x; m < y; m = Math.floor(m * 10 + 1.0001) / 10) d += (d ? 'L' : 'M') + X(m).toFixed(1) + ' ' + Y(ft(m)).toFixed(1); return d + 'L' + X(y).toFixed(1) + ' ' + Y(ft(y)).toFixed(1) };
+  const area = (x, y) => ln(x, y) + 'V' + bot + 'H' + X(x).toFixed(1) + 'Z', S = o.signs.filter(s => s.mi >= a - .001 && s.mi <= b + .001); let green = '';
+  for (let i = 0; i < S.length; i++) { if (!o.done(S[i])) continue; const x = i ? (S[i - 1].mi + S[i].mi) / 2 : a; while (i + 1 < S.length && o.done(S[i + 1])) i++; green += area(x, i + 1 < S.length ? (S[i].mi + S[i + 1].mi) / 2 : b) }
+  const st = S.filter(s => s.code === 'A' || s.code === 'H').map(s => '<path d="M' + X(s.mi).toFixed(1) + ' ' + Y(ft(s.mi)).toFixed(1) + 'V' + bot + '" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 3"/><circle cx="' + X(s.mi).toFixed(1) + '" cy="' + Y(ft(s.mi)).toFixed(1) + '" r="4.5" fill="#1F6F79" stroke="#fff" stroke-width="2"/>').join('');
+  const hm = a + cut.indexOf(hi) / 10, lab = (x, y, t, an, c) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + an + '" fill="' + (c || '#52606B') + '">' + esc(t) + '</text>', an = x => x < 40 ? 'start' : x > w - 40 ? 'end' : 'middle';
+  const n = b - a > 20 ? 10 : b - a > 6 ? 2 : 1; let ax = ''; for (let m = Math.ceil(a / n) * n; m <= b + .01; m += n) { const x = X(m); if (x > w - 58) break; ax += lab(x, h - 5, m === 0 ? 'Mile 0' : String(m), x < 12 ? 'start' : 'middle') } ax += lab(w, h - 5, b.toFixed(1), 'end');
+  const ppl = (o.people || []).map(p => ({ x: X(p.mi), y: Y(ft(p.mi)), t: p.name })).filter(p => p.x >= -1 && p.x <= w + 1).map(p => { const cx = Math.max(12, Math.min(w - 12, p.x)); return '<g><title>' + esc(p.t) + '</title><path d="M' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + 'V' + (p.y - 9).toFixed(1) + '" stroke="#0D1F2D" stroke-width="2"/><circle cx="' + cx.toFixed(1) + '" cy="' + (p.y - 19).toFixed(1) + '" r="11" fill="#0D1F2D" stroke="#fff" stroke-width="2"/><text x="' + cx.toFixed(1) + '" y="' + (p.y - 14.5).toFixed(1) + '" text-anchor="middle" fill="#fff" style="font-weight:700;font-size:12px">' + esc(p.t.trim().charAt(0).toUpperCase()) + '</text></g>' }).join('');
+  const me = o.here != null && o.here >= a - .1 && o.here <= b + .1 ? '<circle cx="' + X(o.here).toFixed(1) + '" cy="' + Y(ft(Math.min(b, Math.max(a, o.here)))).toFixed(1) + '" r="7" fill="#1277E8" stroke="#fff" stroke-width="3"/>' : '';
+  return '<svg class="prof" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Elevation from ' + lo.toLocaleString() + ' to ' + hi.toLocaleString() + ' feet"><path d="' + area(a, b) + '" fill="#887AC5" opacity=".55"/><path d="' + green + '" fill="#1F7A4F"/><path d="' + ln(a, b) + '" fill="none" stroke="#403764" stroke-width="2.5" stroke-linejoin="round"/>' + st + lab(X(hm), Y(hi) - ((o.people || []).some(p => Math.abs(X(p.mi) - X(hm)) < 50) ? 36 : 9), hi.toLocaleString() + ' ft', an(X(hm)), '#403764') + ax + me + ppl + '</svg>' }
 const land = '<svg class="land" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"><path fill="#887AC5" d="M0 78 38 44l30 20 46-46 44 44 52-20 40 26 60-46 48 40 42-22v110H0z"/><path fill="#5E538F" d="M0 100l50-22 40 18 62-34 50 32 70-24 58 30 70-28v78H0z"/><path fill="#BE452A" d="M0 118h30l8-20h44l8 20h120l10-26h60l10 26h110v32H0z"/><path fill="#533C36" d="M0 134c90-14 150 8 230-2s120-8 170 2v16H0z"/></svg>';
-window.CM = { E, API, $, esc, G, toast, get, post, svg, code, pin, dist, line, from, buildCourse, fillGaps, place, newId, photos, base, drawRoute, land, USGS, rad };
+window.CM = { E, API, $, esc, G, toast, get, post, svg, code, pin, dist, line, from, buildCourse, fillGaps, place, newId, photos, base, drawRoute, profile, land, USGS, rad };
 })();
