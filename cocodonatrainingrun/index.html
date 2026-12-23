@@ -31,7 +31,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--
 #sub{font-size:15px;margin-top:3px}#nt{font-size:15px;line-height:1.3;margin-top:2px;color:#E4DFF6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#nt:empty{display:none}#card.near #nt{color:#3a3f45}
 #dist{font:700 clamp(22px,6.6vw,29px)/1 Ubuntu,sans-serif;text-align:right;white-space:nowrap;letter-spacing:-.03em}#dist span{display:block;font:400 14px/1.2 Lato,sans-serif;letter-spacing:0;margin-top:3px}
 #pills{display:flex;gap:6px;margin-top:7px}.pill{display:inline-flex;gap:6px;align-items:center;background:#fff;color:var(--ink);border-radius:20px;padding:4px 11px;font-size:14px;font-weight:700;box-shadow:0 2px 8px #0004}
-.pill i{width:9px;height:9px;border-radius:50%;background:var(--green)}.pill.wait i{background:var(--tape)}
+.pill{pointer-events:auto;cursor:pointer}.pill i{width:9px;height:9px;border-radius:50%;background:var(--green)}.pill.wait i{background:var(--tape)}
 #warn{margin-top:7px;background:var(--red);color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;text-align:center}
 #upd{pointer-events:auto;margin-top:7px;background:var(--sun);border-radius:10px;padding:6px 6px 6px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
 /* action bar */
@@ -107,7 +107,7 @@ const store=k=>G.get(k,null),T=t=>new Date(t).toLocaleTimeString([],{hour:'numer
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 const DEV=store('dev')||(()=>{const d=Math.random().toString(36).slice(2,10);G.set('dev',d);return d})();
 let P=store('pins')||Object.assign({version:0},window.COURSE),LN,signs,secs,me=store('name')||'',sec=store('sec'),mode=store('mode')||'up',dir=store('dir')||1;
-let far=false,PR={};let marks=store('marks')||{},outbox=store('outbox')||[],V={},prog=null,pos=null,sim=null,follow=true,said={},last=null,pend=null,online=navigator.onLine,busy=false,waitPic=null;
+let far=false,PR={},why='',tries=0;let marks=store('marks')||{},outbox=store('outbox')||[],V={},prog=null,pos=null,sim=null,follow=true,said={},last=null,pend=null,online=navigator.onLine,busy=false,waitPic=null;
 const MODE={up:{b:'Placed it',v:'Placed',ok:'placed'},sweep:{b:'Still up',v:'Checked',ok:'checked',alt:'It was gone, I replaced it'},down:{b:'Picked it up',v:'Picked up',ok:'picked up',alt:'It was already gone'}};
 
 /* map */
@@ -131,13 +131,14 @@ async function send(m,id,s,x){
   view()}
 async function flush(){if(!API||busy)return;busy=true;syncUi();
   try{while(outbox.length){const o=outbox[0],q=Object.assign({},o);if(o.ph){const d=await photos.get(o.k).catch(()=>null);if(d)q.ph=d;else delete q.ph}
-      const r=await post(q);if(r.error&&!/missing/.test(r.error))throw 0;const M=marks[o.m]||(marks[o.m]={});if(o.s>0)M[o.id]={s:o.s,n:o.n,t:o.t,p:r.photo||''};else delete M[o.id];G.set('marks',marks);outbox.shift();G.set('outbox',outbox);if(o.ph)photos.del(o.k).catch(()=>{})}
-    const r=await get('a=state&c='+E.id+'&v='+P.version);if(r.error)throw 0;online=true;marks=r.marks;G.set('marks',marks);
+      const r=await post(q);if(r.error&&!/missing/.test(r.error))throw new Error('Sheet: '+r.error);const M=marks[o.m]||(marks[o.m]={});if(o.s>0)M[o.id]={s:o.s,n:o.n,t:o.t,p:r.photo||''};else delete M[o.id];G.set('marks',marks);outbox.shift();G.set('outbox',outbox);if(o.ph)photos.del(o.k).catch(()=>{})}
+    const r=await get('a=state&c='+E.id+'&v='+P.version);if(r.error)throw new Error('Sheet: '+r.error);online=true;why='';tries=0;marks=r.marks;G.set('marks',marks);
     if(r.pins&&r.version>P.version){pend=Object.assign({},r.pins,{version:r.version});G.set('pins',pend);if(!$('hi').hidden){load(pend,true);pend=null;welcome()}else{$('updTx').textContent=E.boss+' updated the course';$('upd').hidden=false}}
-  }catch(e){online=false}
+  }catch(e){why=e.name==='AbortError'?'The Sheet took too long to answer':e.message||String(e);tries++;if(tries===1&&navigator.onLine)setTimeout(flush,2500);else online=false} // one quiet retry: phones often drop the first request after waking
   busy=false;view()}
 $('updGo').onclick=()=>{$('upd').hidden=true;if(pend)load(pend);pend=null;toast('Loaded the latest course')};
-function syncUi(){const n=outbox.length,e=$('sync');e.classList.toggle('wait',!!n||!online);e.lastChild.textContent=sim!=null?'Practice. Nothing gets sent':!API?'Saved on this phone':n?(online&&busy?'Sending '+n:n+' saved, will send with signal'):online?'All sent':'No signal'}
+function syncUi(){const n=outbox.length,e=$('sync');e.classList.toggle('wait',!!n||!online);e.lastChild.textContent=sim!=null?'Practice. Nothing gets sent':!API?'Saved on this phone':n?(online&&busy?'Sending '+n:n+' saved, '+(navigator.onLine&&!online?'can\u2019t reach the Sheet':'will send with signal')):online?(tries?'Connecting':'All sent'):navigator.onLine?'Can\u2019t reach the Sheet. Tap for details':'No signal'}
+$('sync').onclick=()=>{if(!API||sim!=null)return;toast(why?why+'. Trying again.':online?'Connected to the Sheet':'Trying again',4500);tries=1;flush()};
 addEventListener('online',flush);addEventListener('offline',()=>{online=false;syncUi()});setInterval(()=>{if(document.visibilityState==='visible')flush()},25000);
 
 /* next marking */

@@ -1,5 +1,5 @@
 // Offline support. App files: network first with a short wait, then the saved copy. Topo tiles: saved copy first.
-const SHELL = 'cct-shell-v3', TILES = 'cct-tiles-v1';
+const SHELL = 'cct-shell-v4', TILES = 'cct-tiles-v1';
 const APP = ['./', 'index.html', 'event.js', 'course.js', 'core.js', 'theme.css', 'aravaipa.png', 'badge.png', 'icon-192.png', 'manifest.webmanifest', 'lib/leaflet.js', 'lib/leaflet.css', 'fonts/ubuntu-latin-700-normal.woff2', 'fonts/lato-latin-400-normal.woff2', 'fonts/lato-latin-700-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(APP.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cct-') && k !== SHELL && k !== TILES).map(k => caches.delete(k)))).then(() => self.clients.claim())));
