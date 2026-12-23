@@ -88,7 +88,7 @@ const START={flat:190,hill:235,climb:330,desc:135,cob:215,grav:225};
 // ---------- road race. Yields {seg} for each part and {ask} when the manager has a call to make ----------
 function*road(st,entries,o){
   const segs=segsOf(st),N=20,my=o.my,gt=st.gt,lateSel=(()=>{let i=N-1;while(i>0&&!segs[i].h)i--;return i})();
-  const rec={road:1,att:[]};const P=entries.map(e=>{const luck=gs(1.5);return{luck,r:e.r,tm:e.tm,adj:e.r.form*.8+luck-e.r.fat*.17+(e.boost||0)+(e.tm===o.my?0:o.edge||0)-(o.rest&&o.rest.includes(e.r.id)?6:0),rest:o.rest&&o.rest.includes(e.r.id)?1:0,t:0,e:100,brk:0,lead:e.lead,gc:e.gc||0,att:0,save:0,work:0,sc:0,kom:0,isp:0}});
+  const rec={road:1,att:[]};const P=entries.map(e=>{const luck=gs(1.5);return{luck,r:e.r,tm:e.tm,adj:e.r.form*.8+luck-e.r.fat*.17+(e.boost||0)+(e.gel||0)+(e.tm===o.my?0:o.edge||0)-(o.rest&&o.rest.includes(e.r.id)?6:0),rest:o.rest&&o.rest.includes(e.r.id)?1:0,t:0,e:100,brk:0,lead:e.lead,gc:e.gc||0,att:0,save:0,work:0,sc:0,kom:0,isp:0}});
   const pw=(x,k)=>BASE[k](x.r.a)+x.adj-(100-x.e)*.12;
   const M=P.filter(x=>x.tm===my),fin=finOf(st);
   const finS=x=>{const a=x.r.a;return(fin==="flat"?a[2]:fin==="hill"?.6*a[1]+.4*a[2]:.85*a[0]+.15*a[1])+x.adj-(100-x.e)*.05};
@@ -174,7 +174,7 @@ rec.L=L.r.id;rec.form=L.r.form;rec.luck=L.luck;rec.fat=L.r.fat;rec.exp=[...P].so
 }
 // ---------- time trials ----------
 function*tt(st,entries,o){
-  const my=o.my,team=st.k==="t",M=entries.filter(e=>e.r.tm===my),pwt=e=>.88*e.r.a[3]+.06*e.r.a[5]+.06*e.r.a[0]+e.r.form*.7-e.r.fat*.13+(e.r.tm===o.my?0:o.edge||0)-(o.rest.includes(e.r.id)?8:0);
+  const my=o.my,team=st.k==="t",M=entries.filter(e=>e.r.tm===my),pwt=e=>.88*e.r.a[3]+.06*e.r.a[5]+.06*e.r.a[0]+e.r.form*.7-e.r.fat*.13+(e.gel||0)+(e.r.tm===o.my?0:o.edge||0)-(o.rest.includes(e.r.id)?8:0);
   const E=entries.map(e=>({e,p:pwt(e)+gs(1.6)})),me=M.find(e=>e.r.id===o.leader)||[...M].sort((a,b)=>pwt(b)-pwt(a))[0],star=[...M].sort((a,b)=>pwt(b)-pwt(a))[0],A1=team?me:(o.gcLeader&&!o.rest.includes(o.gcLeader)&&M.find(e=>e.r.id===o.gcLeader))||(o.rest.length?me:star);
   let adj=0,en=100,crack=0;const calls=[];const pace=p=>st.km*(66+(99-p)*(team?.3:.36)),nm=e=>last(e.r.n);
   const val=()=>team?null:E.find(x=>x.e===A1).p;
@@ -219,7 +219,7 @@ function entries(st){const g=G.race,race=RACES[G.ev],alive=g.ent.filter(i=>!g.ou
   return alive.map(id=>{const r=R(id),ld=g.team0[sd(r)]===id;let stageLead=ld;if(race.gt&&!ld){const best=alive.map(R).filter(x=>x.tm===r.tm);const sc=x=>st.k==="f"?x.a[2]:st.k==="h"?.5*x.a[1]+.35*x.a[2]+.15*x.a[0]:0;if((st.k==="f"||st.k==="h")&&best.every(x=>sc(x)<=sc(r)))stageLead=true}
     const lc=isMe(r)?Object.values(r.plan).filter(x=>x===2).length:2;return{r,tm:sd(r),lead:stageLead,gc:g.gc[id]-mn,boost:ld?(isMe(r)?2.4/Math.sqrt(Math.max(1,lc)):1.7):0}})}
 function dayPick(st){const g=G.race,race=RACES[G.ev],t0=g.team0[mySide()];if(!race.gt||!"fh".includes(st.k)&&!g.out.includes(t0)&&!saving(t0))return t0;const sc=r=>(st.k==="f"?r.a[2]:st.k==="h"?.5*r.a[1]+.35*r.a[2]+.15*r.a[0]:st.k==="i"?r.a[3]:r.a[0])-r.fat*.17;return g.ent.filter(i=>!g.out.includes(i)).map(R).filter(r=>r.tm===G.ti).sort((a,b)=>saving(a.id)-saving(b.id)||sc(b)-sc(a))[0].id}
-function stageGen(st,leader){leader=leader||dayPick(st);G.race.rest=(G.race.sv||[]).filter(i=>i!==leader);const race=RACES[G.ev],o={my:mySide(),edge:EDGE(),leader,race,gcLeader:G.race.team0[mySide()],hunt:race.gt?hunters():null,cls:{pt:G.race.pt,km:G.race.km},rest:G.race.rest||[]};return("it".includes(st.k)?tt:road)(st,entries(st),o)}
+function stageGen(st,leader){leader=leader||dayPick(st);G.race.rest=(G.race.sv||[]).filter(i=>i!==leader);const race=RACES[G.ev],o={my:mySide(),edge:EDGE(),leader,race,gcLeader:G.race.team0[mySide()],hunt:race.gt?hunters():null,cls:{pt:G.race.pt,km:G.race.km},rest:G.race.rest||[]},ents=entries(st);if(G.race.gel){const x=ents.find(q=>q.r.id===leader);if(x)x.gel=ITEMS.gel.boost}return("it".includes(st.k)?tt:road)(st,ents,o)}
 // Rivals get stronger on Hard, and a little stronger each time you dominate a season
 const EDGE=()=>[-1,1,4][G.diff??1]+Math.min(4,G.dom||0)*[.15,.6,.7][G.diff??1];
 function quick(gen){let r=gen.next();while(!r.done)r=gen.next(r.value.ask?r.value.ask.def:undefined);return r.value}
@@ -294,7 +294,7 @@ function finishStage(st,res){
   }
   if(race.gt){const o={};g.team0.forEach(i=>{const x=res.find(y=>y.id===i);if(x)o[i]=x.gap});(g.sg=g.sg||[]).push({st:g.st,k:st.k,g:o})}
   g.last={rc,st:g.st,k:st.k,from:st.from,to:st.to,top:res.slice(0,10).map(x=>[x.id,x.gap]),mine:res.map((x,i)=>[x.id,x.gap,i+1]).filter(x=>isMe(R(x[0]))).slice(0,8)};
-  g.rest=[];G.cash=+(G.cash+prize).toFixed(2);
+  g.rest=[];g.gel=0;G.cash=+(G.cash+prize).toFixed(2);
   if(race.gt){const j=jerseys();g.jd=g.jd||{pt:0,km:0};for(const k of["pt","km"])if(j[k]&&R(j[k]).tm===my){g.jd[k]++;G.cash=+(G.cash+.02).toFixed(2)}g.st++;g.day=null;if(RESTS[race.id].includes(g.st)){g.day={n:RESTS[race.id].indexOf(g.st)+1,l:[]};g.ent.forEach(i=>{const r=R(i),f=r.fat;r.fat*=restKeep(r);if(r.tm===my&&!g.out.includes(i))g.day.l.push([i,Math.round(f),Math.round(r.fat)])})}if(g.st>=nS(race.id))endRace()}else endRace(res,rc);
 }
 const myWins=()=>G.race.res.filter(x=>x.w>=0?R(x.w).tm===G.ti:-1-x.w===G.ti).map(x=>[x.i,x.w>=0?x.w:0]);
@@ -320,6 +320,16 @@ function price(r){if(r.tm===-1)return+(value(r)*.8).toFixed(2);const t=G.r.filte
 function judge(r,cash,give){const g=give?value(give)*.9:0,p=price(r);if(G.race)return[0,"The transfer window is closed during a race."];if(cash>G.cash+1e-9)return[0,"You don't have that much cash."];const nb=bill(G.ti)-(give?give.w:0)+r.w;if(nb>G.inc*1.12+Math.max(0,G.cash-cash)*.5)return[0,`Your sponsors won't cover his €${r.w.toFixed(1)}M wage.`];if(!give&&mine().length>=26)return[0,"Your squad is full at 26 riders."];const x=(cash+g)/p;return x>=1?[1,"They would accept this."]:[0,x>.85?"Close. They want a little more.":x>.6?"Not enough yet.":"They laughed at this one."]}
 function deal(r,cash,give){const[ok,m]=judge(r,cash,give);if(!ok)return[0,m];const from=r.tm;G.cash=+(G.cash-cash).toFixed(2);r.tm=G.ti;r.plan={};r.wm=0;r.w=wage(r);r.yrs=ri(2,3);if(give){give.wm=0;give.tm=from;give.plan={};give.skip={}}note(`${r.n} joins from ${from<0?"a smaller team":TEAMS[from][1]}${give?`, ${give.n} goes the other way`:""}.`);return[1,"Done"]}
 // ---------- training between races ----------
+// ---------- sponsor perks ----------
+// Stock carries over. What's been used resets for each race, counting the days before it and the race itself.
+const bag=()=>G.bag||(G.bag={mix:2,box:0,gel:2}),used=()=>{const k=G.yr*100+G.ev;return G.used&&G.used.k===k?G.used:(G.used={k,mix:[],box:0,ride:0})};
+function buy(k){const c=ITEMS[k].c;if(G.cash<c)return"You can't afford that.";if(bag()[k]>=9)return"Your shelf is full. Use some first.";G.cash=+(G.cash-c).toFixed(2);bag()[k]++;return""}
+function useMix(r){const w=used();if(!bag().mix||w.mix.includes(r.id))return 0;bag().mix--;w.mix.push(r.id);const f=r.fat;r.fat*=1-ITEMS.mix.fat;return Math.round(f)-Math.round(r.fat)}
+function useBox(){const w=used();if(!bag().box||w.box)return 0;bag().box--;w.box=1;mine().forEach(r=>r.fat*=1-ITEMS.box.fat);return 1}
+function setGel(){const g=G.race;if(g.gel){g.gel=0;bag().gel++}else if(bag().gel){bag().gel--;g.gel=1}}
+// Real rides: one a day, two per race. A longer ride counts for more, but only up to 45 minutes.
+const RIDE=[{n:"20 to 44 minutes",form:.2,fat:.03},{n:"45 minutes or more",form:.3,fat:.05}],RIDES=2;
+function logRide(i,day){if(used().ride>=RIDES||G.rideDay===day)return 0;used().ride++;G.rideDay=day;G.rides=(G.rides||0)+1;mine().forEach(r=>{r.form=cl(r.form+RIDE[i].form,-3,3);r.fat*=1-RIDE[i].fat});return 1}
 const FORMW=f=>f>=1.8?"Peak":f>=.7?"Good":f>-.7?"Steady":f>-1.8?"Low":"Poor";
 const FOCUS={auto:"Coach decides",rest:"Rest",form:"Build form",0:"Work on climbing",1:"Work on hills",2:"Work on sprint",3:"Work on time trials",4:"Work on cobbles",5:"Work on endurance"};
 const BESTA={C:0,P:1,S:2,K:4,T:3,R:5};
