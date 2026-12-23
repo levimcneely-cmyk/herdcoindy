@@ -97,7 +97,15 @@ const tx = async (mode, f) => { const d = await idb(); return new Promise((ok, n
 const photos = { put: (k, v) => tx('readwrite', s => s.put(v, k)), get: k => tx('readonly', s => s.get(k)), del: k => tx('readwrite', s => s.delete(k)) };
 
 const USGS = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
-const base = k => L_.tileLayer(USGS + (k === 'sat' ? 'USGSImageryTopo' : 'USGSTopo') + '/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'USGS The National Map' });
+const cached = n => L_.tileLayer(USGS + n + '/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'USGS The National Map' });
+// Full-detail aerial photos (public domain NAIP, about 2 feet per pixel) for zoom 16 and closer. The USGS tiles above stop there.
+function closeUp() {
+  const t = L_.tileLayer('', { minZoom: 16, maxZoom: 19, maxNativeZoom: 18, tileSize: 512, keepBuffer: 1, updateWhenIdle: true, attribution: 'USDA NAIP' });
+  t.getTileUrl = function (c) { const m = 20037508.342789244, w = 2 * m * 2 / 2 ** this._getZoomForUrl(), x = c.x * w - m, y = m - c.y * w;
+    return 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=' + [x, y - w, x + w, y].map(v => v.toFixed(2)).join(',') + '&bboxSR=3857&imageSR=3857&size=1024,1024&format=jpg&f=image' };
+  return t;
+}
+const base = k => k === 'sat' ? L_.layerGroup([cached('USGSImageryTopo'), closeUp()]) : cached('USGSTopo');
 const L_ = window.L;
 function drawRoute(map, pts) { return [['#fff', 9, .9], ['#403764', 6, 1], ['#DC5045', 3, 1]].map(([color, weight, opacity]) => L_.polyline(pts, { color, weight, opacity, interactive: false }).addTo(map)) }
 const land = '<svg class="land" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"><path fill="#887AC5" d="M0 78 38 44l30 20 46-46 44 44 52-20 40 26 60-46 48 40 42-22v110H0z"/><path fill="#5E538F" d="M0 100l50-22 40 18 62-34 50 32 70-24 58 30 70-28v78H0z"/><path fill="#BE452A" d="M0 118h30l8-20h44l8 20h120l10-26h60l10 26h110v32H0z"/><path fill="#533C36" d="M0 134c90-14 150 8 230-2s120-8 170 2v16H0z"/></svg>';
