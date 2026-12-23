@@ -4,7 +4,7 @@ window.EVENT = {
   id: 'cocotrain27',                       // unique per race, letters and numbers only
   // Web app URL from the Apps Script deployment. Empty = each phone works on its own.
   // One Aravaipa backend can serve every race, because rows are kept apart by the id above.
-  api: '',
+  api: 'https://script.google.com/macros/s/AKfycbxW_UJtZuNy7wSrly4h2WhTLEvzPs3tpOCnIm3S1cmFWrrn4MNg7p6qmKCji7ELhnhZ/exec',
   name: 'Cocodona', sub: 'Training Run', host: 'Aravaipa Running',
   date: 'Saturday, April 3, 2027', place: 'Black Canyon City to Crown King', miles: 36.6,
   boss: 'Steve',
