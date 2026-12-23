@@ -95,7 +95,7 @@ const CODES={L:'Left',R:'Right',CL:'Caution left',CR:'Caution right',CS:'Caution
 let pass=sessionStorage.getItem('db-org')||'',timer;
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?Math.round(s/60)+' min ago':new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-function defaultCrews(signs,mi){const n=Math.max(1,Math.round(signs.length/15)),out=[];for(let k=0;k<n;k++){const a=Math.floor(k*signs.length/n),b=Math.floor((k+1)*signs.length/n)-1;if(b<a)continue;out.push({name:'Crew '+String.fromCharCode(65+out.length),from:k===0?0:(signs[a-1].mi+signs[a].mi)/2,to:k===n-1?mi+1:(signs[b].mi+signs[b+1].mi)/2})}return out}
+function defaultCrews(signs,mi){const n=1,out=[];for(let k=0;k<n;k++){const a=Math.floor(k*signs.length/n),b=Math.floor((k+1)*signs.length/n)-1;if(b<a)continue;out.push({name:'Crew '+String.fromCharCode(65+out.length),from:k===0?0:(signs[a-1].mi+signs[a].mi)/2,to:k===n-1?mi+1:(signs[b].mi+signs[b+1].mi)/2})}return out}
 async function load(){
   if(!API){$('msg').textContent='The shared sheet isn\u2019t connected yet, so there\u2019s nothing to show.';$('login').hidden=false;return}
   if(!pass){$('login').hidden=false;$('main').hidden=true;return}
@@ -112,7 +112,7 @@ function render(r){
     const row=(l,n,cl)=>'<div class="row3"><span>'+l+'</span><div class="bar '+cl+'"><i style="width:'+pct(n,T)+'%"></i></div><span class="num">'+n+'/'+T+'</span></div>';
     return '<article class="k"><h2>'+esc(c.name)+'</h2><div class="sub">'+T+' sign spots · '+pct(up,T)+'% up</div>'+row('Put up',up,'')+row('Checked',sw,'s')+row('Picked up',dn,'d')+
       (ms||rp?'<div class="miss">'+(rp?rp+' replaced on race morning':'')+(rp&&ms?' · ':'')+(ms?ms+' missing at pickup':'')+'</div>':'')+
-      '<div class="crews">'+c.crews.map(cr=>{const l=c.signs.filter(s=>s.mi>=cr.from-0.01&&s.mi<=cr.to+0.01),u=l.filter(s=>c.m.up[s.id]).length;return '<div><span>'+esc(cr.name)+' · mi '+(+cr.from).toFixed(1)+'–'+Math.min(+cr.to,Math.max(0,...l.map(s=>s.mi))).toFixed(1)+'</span><b>'+u+'/'+l.length+' up</b></div>'}).join('')+'</div></article>'}).join('');
+      (c.crews.length<2?'':'<div class="crews">'+c.crews.map(cr=>{const l=c.signs.filter(s=>s.mi>=cr.from-0.01&&s.mi<=cr.to+0.01),u=l.filter(s=>c.m.up[s.id]).length;return '<div><span>'+esc(cr.name)+' · mi '+(+cr.from).toFixed(1)+'–'+Math.min(+cr.to,Math.max(0,...l.map(s=>s.mi))).toFixed(1)+'</span><b>'+u+'/'+l.length+' up</b></div>'}).join('')+'</div>')+'</article>'}).join('');
   const nm=id=>{const c=courses.find(x=>x.id===id);return c?c.name:id},sg=(c,id)=>{const x=courses.find(k=>k.id===c);const s=x&&x.signs.find(q=>q.id===id);return s?s:null};
   const verb={up:'placed',sweep:'checked',down:'picked up'};
   $('feed').innerHTML=(r.recent||[]).map(e=>{const s=sg(e.c,e.id);const what=s?(CODES[s.code]||s.code)+(s.n>1?' ×'+s.n:'')+' · mile '+s.mi.toFixed(1):'sign '+e.id;

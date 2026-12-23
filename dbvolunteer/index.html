@@ -338,13 +338,13 @@ function loadPins(p,keepView){
 
 /* ================= crews ================= */
 let crews=[],crewIx=null,range=[0,1e9];
-function defaultCrews(n){const s=signs;n=Math.max(1,Math.min(8,n||Math.max(1,Math.round(s.length/15))));if(!s.length)return[{name:'Crew A',from:0,to:1e9}];
+function defaultCrews(n){const s=signs;n=Math.max(1,Math.min(8,n||1));if(!s.length)return[{name:'Crew A',from:0,to:1e9}];
   const out=[];for(let k=0;k<n;k++){const a=Math.floor(k*s.length/n),b=Math.floor((k+1)*s.length/n)-1;if(b<a)continue;
     const from=k===0?0:+((s[a-1].mi+s[a].mi)/2).toFixed(2),to=k===n-1?+(total()+0.1).toFixed(2):+((s[b].mi+s[b+1].mi)/2).toFixed(2);out.push({name:'Crew '+String.fromCharCode(65+out.length),from,to})}return out}
 function buildCrews(){crews=(P.crews&&P.crews.length)?P.crews:defaultCrews();
-  const want=H.crew?H.crew.charCodeAt(0)-97:S.get('crew',null);crewIx=(want!=null&&want>=0&&want<crews.length)?want:(want===-1?-1:null);
+  const want=H.crew?H.crew.charCodeAt(0)-97:S.get('crew',null);crewIx=(want!=null&&want>=0&&want<crews.length)?want:(want===-1?-1:null);if(crews.length===1)crewIx=0;
   range=crewIx==null||crewIx<0?[0,1e9]:[crews[crewIx].from,crews[crewIx].to];
-  $('crewN').innerHTML=[1,2,3,4,5,6,7,8].map(n=>'<option'+(n===crews.length?' selected':'')+'>'+n+'</option>').join('');renderCrews()}
+  $('mCrew').hidden=crews.length<2;$('crewN').innerHTML=[1,2,3,4,5,6,7,8].map(n=>'<option'+(n===crews.length?' selected':'')+'>'+n+'</option>').join('');renderCrews()}
 function setCrew(i){crewIx=i;S.set('crew',i);range=i<0?[0,1e9]:[crews[i].from,crews[i].to];history.replaceState(null,'','#'+RID+(i>=0?'-'+String.fromCharCode(97+i):''));prog=null;if(pos)update(pos);draw();open(null)}
 const inR=(s,r)=>s.mi>=r[0]-0.01&&s.mi<=r[1]+0.01;
 function packOf(list){const t={};let n=0;list.forEach(s=>{t[s.code]=(t[s.code]||0)+(+s.n||1);n+=(+s.n||1)});return{t,n}}
@@ -425,12 +425,12 @@ function card(){
 function spoken(s){const n=+s.n||1;const verb=mode==='down'?'Pick up ':mode==='sweep'?'Check ':'';return verb+nameOf(s.code).replace('SAG','sag')+(n>1?', '+n+' signs':'')}
 function list(){
   const a=mine(),n=a.filter(s=>V[mode][s.id]).length;
-  $('sum').textContent=n+' of '+a.length+' '+MODES[mode].verb.toLowerCase()+' in '+(crewIx>=0&&crews[crewIx]?crews[crewIx].name:'the whole course');
+  $('sum').textContent=n+' of '+a.length+' '+MODES[mode].verb.toLowerCase()+' '+(crews.length>1&&crewIx>=0&&crews[crewIx]?'in '+crews[crewIx].name:'on this course');
   const pk=packOf(a);$('packL').innerHTML=mode==='up'?'<p class="note" style="margin:8px 0 0">Load in the truck: <b>'+pk.n+' signs</b></p>'+packHtml(pk):'';
   $('list').innerHTML=a.map(s=>{const st=V[mode][s.id];return '<div class="row"><input type="checkbox" data-id="'+esc(s.id)+'"'+(st?' checked':'')+' aria-label="Done"><div class="pin'+(st&&st.s===2?' miss':caution(s.code)?' c':'')+'">'+esc(s.code)+'</div><div><b>'+esc(nameOf(s.code))+(s.n>1?' ×'+s.n:'')+'</b>'+(s.note?'<div class="note">'+esc(s.note)+'</div>':'')+(who(s.id)?'<div class="who">'+who(s.id)+'</div>':'')+'</div><button class="m" data-go="'+esc(s.id)+'">Mile '+s.mi.toFixed(1)+'</button></div>'}).join('')||'<p class="note">No signs in this section.</p>';
 }
 function modeUi(){
-  $('mode').textContent=P.name+(crewIx>=0&&crews[crewIx]?' · '+crews[crewIx].name:'')+' · '+(mode==='up'?'Putting up':mode==='sweep'?'Race-morning check':'Picking up');
+  $('mode').textContent=P.name+(crews.length>1&&crewIx>=0&&crews[crewIx]?' · '+crews[crewIx].name:'')+' · '+(mode==='up'?'Putting up':mode==='sweep'?'Race-morning check':'Picking up');
   $('done').querySelector('span').textContent=MODES[mode].btn;
   $('alt').hidden=editing||!MODES[mode].alt;$('altBtn').textContent=MODES[mode].alt||'';
   document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
@@ -497,7 +497,7 @@ function tileList(){
       if(z<=13){for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)set.add(z+'/'+(y+dy)+'/'+(x+dx))}else set.add(z+'/'+y+'/'+x)})}}
   return[...set].map(k=>USGS+'USGSTopo/MapServer/tile/'+k)}
 function offUi(){const s=S.get('offline',null),n=tileList().length;
-  $('offTx').textContent=s&&s.key===String(range)?'Saved for '+(crewIx>=0&&crews[crewIx]?crews[crewIx].name:'the whole course')+' on '+new Date(s.t).toLocaleDateString()+'. Topo map works with no signal.':'Saves about '+n+' map tiles (~'+Math.max(1,Math.round(n*18/1024))+' MB) along '+(crewIx>=0&&crews[crewIx]?crews[crewIx].name:'the whole course')+'. Do it on Wi-Fi.'}
+  $('offTx').textContent=s&&s.key===String(range)?'Saved for '+(crews.length>1&&crewIx>=0&&crews[crewIx]?crews[crewIx].name:'the whole course')+' on '+new Date(s.t).toLocaleDateString()+'. Topo map works with no signal.':'Saves about '+n+' map tiles (~'+Math.max(1,Math.round(n*18/1024))+' MB) along '+(crews.length>1&&crewIx>=0&&crews[crewIx]?crews[crewIx].name:'the whole course')+'. Do it on Wi-Fi.'}
 $('offGo').onclick=async()=>{
   if(!('caches' in window))return toast('This browser can\u2019t save maps offline');
   const urls=tileList(),c=await caches.open(TILE_CACHE);let done=0,fail=0;$('offBar').hidden=false;$('offGo').disabled=true;
