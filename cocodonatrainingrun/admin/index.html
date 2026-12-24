@@ -32,6 +32,7 @@ body.dirty{padding-bottom:calc(env(safe-area-inset-bottom) + 150px)}
 @media(min-width:900px){.w{max-width:1120px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}#m{height:62vh}#tS{max-width:760px}.brand{padding-left:28px;padding-right:28px}}
 @media print{body>*{display:none!important}body>#poster{display:block!important;text-align:center}body{background:#fff;padding:0}#poster img{height:60px;display:block;margin:0 auto}#poster img.b{height:250px;margin:22px auto}#poster h1{font-size:46px;color:#403764}#poster p{font-size:22px;margin:10px 0}#poster .s{font-size:18px}#poster svg{width:330px;height:330px}}
 details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px Ubuntu,sans-serif;color:var(--plum);padding:14px 0;cursor:pointer;min-height:48px}details[open]{padding-bottom:14px}
+.btn.dk2{background:var(--plum);color:#fff;box-shadow:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
@@ -43,6 +44,7 @@ details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px 
 
 <main id="app" hidden>
 <div id="smpB" hidden><span><b>Sample day.</b> Made-up crew, your real course.</span><button id="smpX">Exit</button></div>
+<div class="w"><div class="box" id="closed" hidden style="margin-top:14px"><b>This race is wrapped up.</b> Everything here is still yours to look at and download. Ready for next year? <a data-more>Set it up</a></div></div>
 <div class="w"><div class="box warn" id="local" hidden style="margin-top:14px"><b>Preview mode.</b> The shared Sheet isn't connected yet, so check-ins and changes stay on this device.</div></div>
 <section id="tP" class="w">
   <div class="seg" id="pm" style="margin-top:14px"><button data-m="up">Marking</button><button data-m="sweep">Checking</button><button data-m="down">Pickup</button></div>
@@ -61,7 +63,8 @@ details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px 
     <label for="pl">Marking list</label><textarea id="pl" rows="6" placeholder="3.1, right, Drop into Slate Creek&#10;4.0, tape"></textarea><div class="two" style="margin-top:8px"><button id="plA">Add these</button><button id="plR">Replace all</button></div></details>
   <details><summary>Tape spacing</summary><p class="note">Hangs polka dot tape between turns so runners always see the next marking.</p><label for="gp">Miles between tape</label><select id="gp"><option value="0.25">Every quarter mile</option><option value="0.5" selected>Every half mile</option><option value="1">Every mile</option><option value="0">No tape</option></select><button class="wide" id="gpGo" style="margin-top:8px">Space the tape</button></details>
   <details><summary>Sections</summary><p class="note">Each section gets its own link. The number is the mile where it ends.</p><div id="se"></div><button class="wide" id="seA">Add a section</button></details>
-  <details><summary>Load a new route</summary><p class="note">Upload a GPX. The app cuts it at Crown King and places the known turns, stations, and tape. Your current markings are replaced.</p><button class="wide" id="gx" style="margin-top:8px">Choose GPX file</button><input type="file" id="gf" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></details>
+  <h3>What's next</h3><div class="box"><b>Got another race coming up?</b><p class="note" style="margin:2px 0 10px">Send the GPX and your marking list. We'll build it, brand it, and have it ready for your crew. Same goes for a reroute on this one.</p><a class="btn dk2 wide" data-more>Set up another race</a></div>
+  <details id="own" hidden><summary>Load a new route (owner)</summary><p class="note">Upload a GPX. The app cuts it at Crown King and places the known turns, stations, and tape. Your current markings are replaced.</p><button class="wide" id="gx" style="margin-top:8px">Choose GPX file</button><input type="file" id="gf" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></details>
   <details><summary>Download</summary><button class="wide" id="csv">Marking list with progress (CSV)</button></details>
   <details><summary>Clear test check-ins</summary><p class="note">Wipes every check-in and problem report so the crew starts at zero. Your markings stay.</p><button class="wide" id="clr" style="margin-top:8px">Clear all check-ins</button></details>
   <button class="wide" id="out" style="margin-top:20px">Sign out</button>
@@ -84,21 +87,21 @@ details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px 
 const {E,API,$,esc,G,toast,post,svg,code,pin,line,place,from}=CM,clone=o=>JSON.parse(JSON.stringify(o)),clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const day=t=>new Date(t).toDateString()===new Date().toDateString()?clock(t):new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})+' '+clock(t);
 let pass='';try{pass=sessionStorage.getItem('cm-pass')||''}catch(e){}
-let sample=false,crew=[];let live=Object.assign({version:0},clone(window.COURSE)),draft=G.get('draft',null),marks={up:{},sweep:{},down:{},issue:{}},recent=[],mode='up',tab='P',filt='key',P,LN,busy=false,at=null;
+let owner=false,sample=false;const over=()=>Date.now()>=+new Date(E.ends),ro=()=>over()&&!owner;let crew=[];let live=Object.assign({version:0},clone(window.COURSE)),draft=G.get('draft',null),marks={up:{},sweep:{},down:{},issue:{}},recent=[],mode='up',tab='P',filt='key',P,LN,busy=false,at=null;
 const inS=(s,c,i,n)=>s.mi>=c.from-.001&&(s.mi<c.to-.001||i===n-1);
 if(!API){live=G.get('pins',null)||live}
 function use(){P=draft?draft.pins:live;P.signs.sort((a,b)=>a.mi-b.mi);LN=line(P.pts,P.anchors);$('pub').hidden=!draft;document.body.classList.toggle('dirty',!!draft);draw()}
-const edit=()=>{if(!draft)draft={base:live.version,pins:clone(live)};P=draft.pins};const save=()=>{if(!G.set('draft',draft))toast('This device is out of storage');use()};
+const edit=()=>{if(ro()){toast('This race is wrapped up, so changes won\u2019t publish',3000)}if(!draft)draft={base:live.version,pins:clone(live)};P=draft.pins};const save=()=>{if(!G.set('draft',draft))toast('This device is out of storage');use()};
 
 async function load(quiet){
   if(sample)return;
   if(!API){marks=Object.assign(marks,G.get('marks',{}));at=Date.now();enter();return}
   if(!pass){$('login').hidden=false;return}if(busy)return;busy=true;
   try{const r=await post({a:'board',pass,c:E.id});if(r.error){if(/passcode/.test(r.error)){out(true);$('pwM').textContent=/many/.test(r.error)?r.error:'That passcode didn\u2019t work.'}else{toast(r.error,3500)}}
-    else{marks=Object.assign({up:{},sweep:{},down:{},issue:{}},r.marks);recent=r.recent||[];if(r.pins&&r.pins.version>=live.version)live=r.pins;at=r.t;enter()}}
+    else{marks=Object.assign({up:{},sweep:{},down:{},issue:{}},r.marks);recent=r.recent||[];if(r.pins&&r.pins.version>=live.version)live=r.pins;at=r.t;owner=r.role==='owner';enter()}}
   catch(e){if($('app').hidden){$('login').hidden=false;$('pwM').textContent='No connection. Try again.'}else $('stamp').textContent='No connection. Showing '+(at?clock(at):'saved')+' data.'}
   busy=false}
-function enter(){$('login').hidden=true;$('app').hidden=false;$('local').hidden=!!API;use()}
+function enter(){$('own').hidden=!owner;$('closed').hidden=!over();document.querySelectorAll('[data-more]').forEach(a=>a.href='mailto:'+E.more+'?subject='+encodeURIComponent('Another race for the course marking app')+'&body='+encodeURIComponent('Hi Levi,\n\nRace:\nDate:\nDistances:\n\nGPX and marking list are attached.\n\nThanks,\n'+E.boss));$('login').hidden=true;$('app').hidden=false;$('local').hidden=!!API;use()}
 function out(bad){pass='';try{sessionStorage.removeItem('cm-pass')}catch(e){}$('app').hidden=true;$('login').hidden=false;if(!bad)$('pwM').textContent=''}
 $('pwGo').onclick=()=>{pass=$('pw').value;try{sessionStorage.setItem('cm-pass',pass)}catch(e){}$('pwM').textContent='Checking';load()};$('pw').onkeydown=e=>{if(e.key==='Enter')$('pwGo').click()};$('out').onclick=()=>out();$('out').hidden=!API;
 
@@ -174,11 +177,11 @@ $('smpX').onclick=()=>{sample=false;marks={up:{},sweep:{},down:{},issue:{}};rece
 
 /* publish */
 $('undo').onclick=()=>{if($('undo').dataset.y){draft=null;G.set('draft',null);delete $('undo').dataset.y;$('undo').textContent='Discard';fitted=false;use();toast('Changes discarded')}else{$('undo').dataset.y=1;$('undo').textContent='Sure?';setTimeout(()=>{delete $('undo').dataset.y;$('undo').textContent='Discard'},4000)}};
-$('go').onclick=async()=>{if(sample)return toast('Exit the sample day first');const p=clone(draft.pins);delete p.version;if(!API){live=Object.assign(p,{version:live.version+1});G.set('pins',live);draft=null;G.set('draft',null);use();return toast('Saved on this device')}
+$('go').onclick=async()=>{if(ro())return toast('This race is wrapped up');if(sample)return toast('Exit the sample day first');const p=clone(draft.pins);delete p.version;if(!API){live=Object.assign(p,{version:live.version+1});G.set('pins',live);draft=null;G.set('draft',null);use();return toast('Saved on this device')}
   $('go').disabled=true;$('go').textContent='Publishing';try{const r=await post({a:'pins',pass,c:E.id,base:draft.base,pins:p,by:E.boss});
     if(r.ok){live=Object.assign(p,{version:r.version});draft=null;G.set('draft',null);use();toast('Live on every phone')}
     else if(r.conflict){if(confirm('Someone else published while you were editing. Replace their version with yours?')){draft.base=r.version;G.set('draft',draft);toast('Tap Publish again')}else{await load()}}
-    else toast(r.error||'Couldn\u2019t publish',3500)}catch(e){toast('No connection. Your changes are safe here.',3000)}$('go').disabled=false;$('go').textContent='Publish'};
+    else toast(r.error==='closed'?'This race is wrapped up':r.error||'Couldn\u2019t publish',4500)}catch(e){toast('No connection. Your changes are safe here.',3000)}$('go').disabled=false;$('go').textContent='Publish'};
 
 function draw(){progress();mapDraw();setup()}
 const NAV={P:['chart','Progress'],M:['map','Map'],S:['gear','Setup']};document.querySelectorAll('nav button').forEach(b=>{const n=NAV[b.dataset.t];b.innerHTML=svg(n[0])+n[1];b.onclick=()=>show(b.dataset.t)});

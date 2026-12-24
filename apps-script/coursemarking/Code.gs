@@ -7,9 +7,16 @@
  *  3. Clear NEW_PASSCODE back to '' and Save.
  *  4. Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone > Deploy.
  *  5. Copy the Web app URL into event.js (api).
+ *  Owner passcode (Herd Co only): put it in NEW_OWNER_PASSCODE, run setOwnerPasscode, then clear it. It opens the same admin
+ *  page with route uploads turned on. The race director's passcode can never change a route or add a race.
  *  To update later: Deploy > Manage deployments > edit > New version. That keeps the URL.
  */
 const NEW_PASSCODE = '';
+const NEW_OWNER_PASSCODE = '';
+// Every race sold gets a line here. ends: when it goes read-only. route: fingerprint of the approved course line (dev: sha256 of its points).
+const RACES = {
+  cocotrain27: { ends: '2027-04-17T00:00:00-07:00', route: '8yO8J7H8Q0h5SaYzPERQeOU6YZuKz0wKMSgdY5PoReQ=' },
+};
 const NAME = 'Aravaipa Course Marking';
 const MAX_TRIES = 10, LOCK_MINUTES = 15, CHUNK = 45000;
 const TABS = {
@@ -37,6 +44,13 @@ function setPasscode() {
   p.setProperty('PASS_SALT', salt); p.setProperty('PASS_HASH', hash_(salt + NEW_PASSCODE));
   Logger.log('Passcode set. Clear NEW_PASSCODE and save.');
 }
+function setOwnerPasscode() {
+  if (String(NEW_OWNER_PASSCODE).length < 6) throw new Error('Set NEW_OWNER_PASSCODE (6 or more characters) first.');
+  if (role_(NEW_OWNER_PASSCODE) === 'admin') throw new Error('Pick something different from the race director passcode.');
+  const p = PropertiesService.getScriptProperties(), salt = Utilities.getUuid();
+  p.setProperty('OWNER_SALT', salt); p.setProperty('OWNER_HASH', hash_(salt + NEW_OWNER_PASSCODE));
+  Logger.log('Owner passcode set. Clear NEW_OWNER_PASSCODE and save.');
+}
 
 function doGet(e) {
   const q = (e && e.parameter) || {};
@@ -49,11 +63,14 @@ function doPost(e) {
   let b = {};
   try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { return out_({ error: 'bad json' }); }
   try {
-    if (b.a === 'mark') return out_(mark_(b));
+    const race = RACES[clean_(b.c)]; if (!race) return out_({ error: 'This race is not set up' });
+    const over = Date.now() >= +new Date(race.ends);
+    if (b.a === 'mark') return out_(over ? { error: 'closed' } : mark_(b));
     if (['pins', 'board', 'resolve', 'clear'].indexOf(b.a) < 0) return out_({ error: 'unknown action' });
-    if (!auth_(b.pass)) return out_({ error: 'wrong passcode' });
-    if (b.a === 'pins') return out_(savePins_(b));
-    if (b.a === 'board') return out_(board_(clean_(b.c)));
+    const who = auth_(b.pass); if (!who) return out_({ error: 'wrong passcode' });
+    if (b.a === 'board') return out_(Object.assign(board_(clean_(b.c)), { role: who, closed: over }));
+    if (over && who !== 'owner') return out_({ error: 'closed' });
+    if (b.a === 'pins') return out_(savePins_(b, who, race));
     if (b.a === 'clear') { sheet_('Marks').appendRow([new Date(), clean_(b.c), 'all', 'clear', 0, 'Admin']); return out_({ ok: true }); }
     return out_(mark_({ c: b.c, id: b.id, m: 'issue', s: 0, n: 'Admin', t: b.t }));
   } catch (err) { return out_({ error: String(err.message || err) }); }
@@ -77,12 +94,15 @@ function mark_(b) {
   if (key) { cache.put('k:' + key, '1', 21600); if (photo) cache.put('p:' + key, photo, 21600); }
   return { ok: true, photo: photo };
 }
-function savePins_(b) {
+function savePins_(b, who, race) {
   const c = clean_(b.c); if (!c || !b.pins || !b.pins.pts || !b.pins.signs) return { error: 'missing fields' };
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const cur = latest_(c), v = cur ? cur.version : 0;
     if (Number(b.base) !== v) return { conflict: true, version: v };
+    // The course line is locked. Only the owner passcode can publish a different one.
+    const okd = cur ? hash_(JSON.stringify(JSON.parse(cur.json).pts)) : race.route;
+    if (who !== 'owner' && hash_(JSON.stringify(b.pins.pts)) !== okd) return { error: 'The route is set for this race. Send Levi the new GPX and he will load it.' };
     const json = JSON.stringify(b.pins), parts = [];
     for (let i = 0; i < json.length; i += CHUNK) parts.push('~' + json.slice(i, i + CHUNK)); // the ~ keeps Sheets from reading a chunk as a number or formula
     sheet_('Pins').appendRow([c, v + 1, text_(b.pins.name, 60), new Date(), text_(b.by, 40)].concat(parts));
@@ -127,10 +147,14 @@ function text_(s, n) { s = String(s == null ? '' : s).slice(0, n); return /^[=+\
 function num_(x) { if (x === undefined || x === null || x === '') return ''; const n = Number(x); return isFinite(n) ? Math.round(n * 1e6) / 1e6 : ''; }
 function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
 function auth_(pass) {
-  const p = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache(), n = Number(cache.get('fails') || 0);
+  const cache = CacheService.getScriptCache(), n = Number(cache.get('fails') || 0);
   if (n >= MAX_TRIES) throw new Error('Too many wrong passcodes. Try again in ' + LOCK_MINUTES + ' minutes.');
-  const ok = !!p.getProperty('PASS_HASH') && hash_(p.getProperty('PASS_SALT') + String(pass || '')) === p.getProperty('PASS_HASH');
-  if (!ok) cache.put('fails', String(n + 1), LOCK_MINUTES * 60);
-  return ok;
+  const who = role_(pass);
+  if (!who) cache.put('fails', String(n + 1), LOCK_MINUTES * 60);
+  return who;
+}
+function role_(pass) {
+  const p = PropertiesService.getScriptProperties(), is = function (k) { const h = p.getProperty(k + '_HASH'); return !!h && hash_(p.getProperty(k + '_SALT') + String(pass || '')) === h; };
+  return is('OWNER') ? 'owner' : is('PASS') ? 'admin' : '';
 }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

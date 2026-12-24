@@ -128,7 +128,9 @@ function fit(){const[a,b]=range(),pt=[];for(let m=a;m<=b;m+=.2)pt.push(LN.at(m))
 
 /* check-ins */
 function merge(){V={};['up','sweep','down','issue'].forEach(m=>V[m]=Object.assign({},marks[m]));outbox.forEach(o=>{if(o.s>0)V[o.m][o.id]={s:o.s,n:o.n,t:o.t,p:o.ph?'wait':(V[o.m][o.id]||{}).p||''};else delete V[o.m][o.id]});if(sim!=null)Object.keys(PR).forEach(k=>{const[m,id]=k.split('|');if(PR[k])V[m][id]=PR[k];else delete V[m][id]})}
+const over=()=>Date.now()>=+new Date(E.ends);
 async function send(m,id,s,x){
+  if(sim==null&&over())return toast('This race is wrapped up. Thanks for marking it!',3000);
   if(sim!=null){if(m!=='issue')PR[m+'|'+id]=s>0?{s,n:me||'You',t:Date.now(),p:''}:0;return view()} // practice never leaves the phone
   const o=Object.assign({k:DEV+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),a:'mark',c:E.id,id,m,s,n:me||'Volunteer',t:Date.now(),dev:DEV},pos&&sim==null?{lat:+pos[0].toFixed(6),lon:+pos[1].toFixed(6)}:{});
   if(x&&x.note)o.note=x.note;
@@ -138,7 +140,7 @@ async function send(m,id,s,x){
   view()}
 async function flush(){if(!API||busy)return;busy=true;syncUi();
   try{while(outbox.length){const o=outbox[0],q=Object.assign({},o);if(o.ph){const d=await photos.get(o.k).catch(()=>null);if(d)q.ph=d;else delete q.ph}
-      const r=await post(q);if(r.error&&!/missing/.test(r.error))throw new Error('Sheet: '+r.error);const M=marks[o.m]||(marks[o.m]={});if(o.s>0)M[o.id]={s:o.s,n:o.n,t:o.t,p:r.photo||''};else delete M[o.id];G.set('marks',marks);outbox.shift();G.set('outbox',outbox);if(o.ph)photos.del(o.k).catch(()=>{})}
+      const r=await post(q);if(r.error&&!/missing|closed/.test(r.error))throw new Error('Sheet: '+r.error);const M=marks[o.m]||(marks[o.m]={});if(o.s>0)M[o.id]={s:o.s,n:o.n,t:o.t,p:r.photo||''};else delete M[o.id];G.set('marks',marks);outbox.shift();G.set('outbox',outbox);if(o.ph)photos.del(o.k).catch(()=>{})}
     const r=await get('a=state&race='+E.id+'&v='+P.version);if(r.error)throw new Error('Sheet: '+r.error);if(r.race!==E.id)throw new Error('The Google script needs the updated code');online=true;why='';tries=0;marks=r.marks;G.set('marks',marks);
     if(r.pins&&r.version>P.version){pend=Object.assign({},r.pins,{version:r.version});G.set('pins',pend);if(!$('hi').hidden){load(pend,true);pend=null;welcome()}else{$('updTx').textContent=E.boss+' updated the course';$('upd').hidden=false}}
   }catch(e){why=e.name==='AbortError'?'The Sheet took too long to answer':e.message||String(e);tries++;if(tries===1&&navigator.onLine)setTimeout(flush,2500);else online=false} // one quiet retry: phones often drop the first request after waking
@@ -204,7 +206,7 @@ const open=id=>document.querySelectorAll('.sheet').forEach(s=>s.classList.toggle
 $('bL').onclick=()=>{open('sL');profUi()};$('bM').onclick=()=>{saveUi();open('sM')};map.on('click',()=>open());
 const fUi=()=>$('bG').classList.toggle('on',follow);$('bG').onclick=()=>{follow=!follow;fUi();if(follow&&pos)map.setView(pos,16);else if(follow)toast('Waiting for GPS')};map.on('dragstart',()=>{follow=false;fUi()});
 map.on('zoomend',pins);
-async function act(s,st){await send(mode,s.id,st);last={s,st,m:mode};$('actTx').textContent=(st===2?(mode==='down'?'Already gone':'Replaced'):MODE[mode].v)+' at mile '+s.mi.toFixed(1);$('actP').hidden=!API||sim!=null;$('act').hidden=false;$('alt').hidden=true;clearTimeout(act.t);act.t=setTimeout(hideAct,9000)}
+async function act(s,st){if(sim==null&&over())return send();await send(mode,s.id,st);last={s,st,m:mode};$('actTx').textContent=(st===2?(mode==='down'?'Already gone':'Replaced'):MODE[mode].v)+' at mile '+s.mi.toFixed(1);$('actP').hidden=!API||sim!=null;$('act').hidden=false;$('alt').hidden=true;clearTimeout(act.t);act.t=setTimeout(hideAct,9000)}
 function hideAct(){$('act').hidden=true;view()}
 function tap(st){const s=next();if(!s)return toast(todo().length?'Open the list to check off the ones behind you':'Everything here is done');
   const d=prog==null?null:Math.abs(s.mi-prog);if(d!=null&&d>.25&&tap.id!==s.id){tap.id=s.id;setTimeout(()=>tap.id=null,5000);return toast('That one is '+near(d)+' away. Tap again if you mean it.',3200)}tap.id=null;act(s,st)}
