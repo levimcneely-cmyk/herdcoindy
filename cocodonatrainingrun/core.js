@@ -60,6 +60,13 @@ function simplify(pts, tol) {
   return pts.filter((p, i) => keep[i]);
 }
 function checkpoints(text) { return [...text.matchAll(/<wpt\b([^>]*)>([\s\S]*?)<\/wpt>/g)].map(m => { const a = /lat=["']([-\d.]+)/.exec(m[1]), o = /lon=["']([-\d.]+)/.exec(m[1]), n = /<name>([\s\S]*?)<\/name>/.exec(m[2]), mi = /<desc>\s*Mile ([\d.]+)/i.exec(m[2]); return a && o && mi ? { p: [+a[1], +o[1]], mi: +mi[1], name: n ? n[1].trim() : '' } : null }).filter(Boolean) }
+// Signs and stations the director placed as waypoints: "Arrow - R", "Sign - WW", "CRITICAL TURN AHEAD", "Aid - Cottonwood Creek"
+const SIGN = [[/critical/i, 'K'], [/\bww\b|wrong/i, 'W'], [/arrow.*\b(l|left)\b/i, 'L'], [/arrow.*\b(r|right)\b/i, 'R'], [/arrow.*\b(s|straight)\b/i, 'S'], [/sign.*\b(l|left)\b/i, 'LS'], [/sign.*\b(r|right)\b/i, 'RS'], [/caution|danger/i, 'C'], [/flag/i, 'F'], [/tape|ribbon/i, 'P']];
+function waypoints(text) { const out = { signs: [], places: [] };
+  for (const m of text.matchAll(/<wpt\b([^>]*)>([\s\S]*?)<\/wpt>/g)) { const a = /lat=["']([-\d.]+)/.exec(m[1]), o = /lon=["']([-\d.]+)/.exec(m[1]), n = ((/<name>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/name>/.exec(m[2]) || [])[1] || '').trim(); if (!a || !o || !n) continue;
+    const p = [+(+a[1]).toFixed(6), +(+o[1]).toFixed(6)], st = /^(aid|water)\s*[-:]\s*(.+)/i.exec(n), k = SIGN.find(x => x[0].test(n));
+    if (st) out.places.push({ code: /aid/i.test(st[1]) ? 'A' : 'H', name: st[2].slice(0, 40), p }); else if (k) out.signs.push({ code: k[1], p }) }
+  return out }
 function pickRoute(tracks) {
   const len = t => rawCum(t).pop(), end = t => t[t.length - 1], want = E.miles * 0.9;
   const face = t => E.start && dist(t[0], E.start) > dist(end(t), E.start) + 200 ? t.slice().reverse() : t;
@@ -91,13 +98,20 @@ function buildCourse(text) {
   const raw = pts, rawC = line(pts).cum;
   pts = simplify(pts, 2.5).map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]); L = line(pts);
   const anchors = []; cps.sort((a, b) => a.mi - b.mi).forEach(c => { if (c.mi > L.total * 1.08) return; const s = L.snap(c.p, c.mi * 0.9 - 0.3, c.mi * 1.1 + 0.3); if (s.off < 200 && (!anchors.length || s.mi > anchors[anchors.length - 1][0] + 0.5)) anchors.push([+s.mi.toFixed(3), c.mi]) });
+  if (anchors.length < 2) { // no official mileages in the file, so keep the miles of the full-detail track
+    const RL = line(raw); anchors.length = 0; anchors.push([0, 0]); for (let m = .5; m < RL.total - .3; m += .5) { const q = L.snap(RL.at(m), m * .95 - .3, m + .2); if (q.off < 15 && q.mi > anchors[anchors.length - 1][0] + .2) anchors.push([+q.mi.toFixed(3), +m.toFixed(1)]) } anchors.push([+L.total.toFixed(3), +RL.total.toFixed(2)]) }
   L = line(pts, anchors);
-  const prof = climb(raw, official(rawC, anchors), L.total);
+  const prof = climb(raw, cps.length > 1 ? official(rawC, anchors) : rawC, L.total);
   if (E.start && dist(pts[0], E.start) > 8000) throw new Error('That route starts ' + Math.round(dist(pts[0], E.start) / MI) + ' miles from the ' + E.name + ' start. Check the file.');
-  let signs = E.key.filter(k => k.mi < L.total).map(k => { const s = { id: newId('k'), mi: k.mi, code: k.code || 'C', n: 1, note: k.note, chk: 1 }; if (k.turn) { const t = findTurn(L, k.mi, k.turn); if (t) { s.mi = t.mi; s.code = t.t < 0 ? 'L' : 'R' } else if (k.turn !== '?') s.code = k.turn } return place(L, s) });
-  signs = fillGaps(L, signs, E.gap);
+  const wp = waypoints(text), spot = p => L.snap(p, 0, L.total), places = wp.places.map(x => ({ x, s: spot(x.p) })).filter(o => o.s.off < 300).map(o => ({ code: o.x.code, name: o.x.name, mi: +o.s.mi.toFixed(2), lat: o.x.p[0], lon: o.x.p[1] }));
+  let signs = [];
+  if (wp.signs.length) { // the director's own signs, kept exactly where he put them. Matching ones at the same spot become one stop with a count.
+    wp.signs.map(x => ({ x, s: spot(x.p) })).filter(o => o.s.off < 300).sort((a, b) => a.s.mi - b.s.mi).forEach(({ x, s }) => { const t = signs.find(q => q.code === x.code && dist([q.lat, q.lon], x.p) < 20); if (t) { t.lat = +((t.lat * t.n + x.p[0]) / (t.n + 1)).toFixed(6); t.lon = +((t.lon * t.n + x.p[1]) / (t.n + 1)).toFixed(6); t.n++ } else signs.push({ id: newId('k'), mi: +s.mi.toFixed(2), code: x.code, n: 1, note: '', lat: x.p[0], lon: x.p[1] }) });
+    E.key.forEach(k => { if (!k.turn) return; const t = signs.filter(q => /^[LR]/.test(q.code) && !q.note && Math.abs(q.mi - k.mi) < .15).sort((a, b) => Math.abs(a.mi - k.mi) - Math.abs(b.mi - k.mi))[0]; if (t) t.note = k.note });
+  } else signs = E.key.filter(k => k.mi < L.total).map(k => { const s = { id: newId('k'), mi: k.mi, code: k.code || 'C', n: 1, note: k.note, chk: 1 }; if (k.turn) { const t = findTurn(L, k.mi, k.turn); if (t) { s.mi = t.mi; s.code = t.t < 0 ? 'L' : 'R' } else if (k.turn !== '?') s.code = k.turn } return place(L, s) });
+  if (!wp.signs.length) signs = fillGaps(L, signs, E.gap);
   const sections = E.sections.filter(s => s.from < L.total).map(s => Object.assign({}, s, { to: +Math.min(s.to, L.total).toFixed(1) }));
-  return { name: E.name + ' ' + E.sub, mi: +L.total.toFixed(1), pts, anchors, prof, signs, sections, full: +full.toFixed(1), trimmed };
+  return { name: E.name + ' ' + E.sub, mi: +L.total.toFixed(1), pts, anchors, prof, signs, places, sections, full: +full.toFixed(1), trimmed };
 }
 
 /* photos wait in IndexedDB, because a day with no signal can outgrow localStorage */
@@ -116,6 +130,7 @@ function closeUp() {
 }
 const base = k => k === 'sat' ? L_.layerGroup([cached('USGSImageryTopo'), closeUp()]) : cached('USGSTopo');
 const L_ = window.L;
+function drawPlaces(map, P, z) { (P.places || []).forEach(x => L_.marker([x.lat, x.lon], { icon: L_.divIcon({ className: '', iconSize: z < 14 ? [22, 22] : [32, 32], html: '<div class="pin ' + x.code + ' stn ' + (z < 14 ? 'sm' : '') + '">' + svg(code(x.code).ic) + '</div>' }) }).bindPopup('<b>' + esc(x.name) + '</b><br>' + (x.code === 'A' ? 'Aid station' : 'Water') + ', mile ' + x.mi.toFixed(1)).addTo(map)) }
 function drawRoute(map, pts) { return [['#fff', 9, .9], ['#403764', 6, 1], ['#DC5045', 3, 1]].map(([color, weight, opacity]) => L_.polyline(pts, { color, weight, opacity, interactive: false }).addTo(map)) }
 // The climb profile. It fills in green as markings go up. o: {signs, done(s), from, to, here, people:[{mi,name}]}
 function profile(P, w, h, o) {
@@ -125,12 +140,12 @@ function profile(P, w, h, o) {
   const ln = (x, y) => { let d = ''; for (let m = x; m < y; m = Math.floor(m * 10 + 1.0001) / 10) d += (d ? 'L' : 'M') + X(m).toFixed(1) + ' ' + Y(ft(m)).toFixed(1); return d + 'L' + X(y).toFixed(1) + ' ' + Y(ft(y)).toFixed(1) };
   const area = (x, y) => ln(x, y) + 'V' + bot + 'H' + X(x).toFixed(1) + 'Z', S = o.signs.filter(s => s.mi >= a - .001 && s.mi <= b + .001); let green = '';
   for (let i = 0; i < S.length; i++) { if (!o.done(S[i])) continue; const x = i ? (S[i - 1].mi + S[i].mi) / 2 : a; while (i + 1 < S.length && o.done(S[i + 1])) i++; green += area(x, i + 1 < S.length ? (S[i].mi + S[i + 1].mi) / 2 : b) }
-  const st = S.filter(s => s.code === 'A' || s.code === 'H').map(s => '<path d="M' + X(s.mi).toFixed(1) + ' ' + Y(ft(s.mi)).toFixed(1) + 'V' + bot + '" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 3"/><circle cx="' + X(s.mi).toFixed(1) + '" cy="' + Y(ft(s.mi)).toFixed(1) + '" r="4.5" fill="#1F6F79" stroke="#fff" stroke-width="2"/>').join('');
+  const st = S.concat((P.places || []).filter(s => s.mi >= a - .001 && s.mi <= b + .001)).filter(s => s.code === 'A' || s.code === 'H').map(s => '<path d="M' + X(s.mi).toFixed(1) + ' ' + Y(ft(s.mi)).toFixed(1) + 'V' + bot + '" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 3"/><circle cx="' + X(s.mi).toFixed(1) + '" cy="' + Y(ft(s.mi)).toFixed(1) + '" r="4.5" fill="#1F6F79" stroke="#fff" stroke-width="2"/>').join('');
   const hm = a + cut.indexOf(hi) / 10, lab = (x, y, t, an, c) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + an + '" fill="' + (c || '#52606B') + '">' + esc(t) + '</text>', an = x => x < 40 ? 'start' : x > w - 40 ? 'end' : 'middle';
   const n = b - a > 20 ? 10 : b - a > 6 ? 2 : 1; let ax = ''; for (let m = Math.ceil(a / n) * n; m <= b + .01; m += n) { const x = X(m); if (x > w - 58) break; ax += lab(x, h - 5, m === 0 ? 'Mile 0' : String(m), x < 12 ? 'start' : 'middle') } ax += lab(w, h - 5, b.toFixed(1), 'end');
   const ppl = (o.people || []).map(p => ({ x: X(p.mi), y: Y(ft(p.mi)), t: p.name })).filter(p => p.x >= -1 && p.x <= w + 1).map(p => { const cx = Math.max(12, Math.min(w - 12, p.x)); return '<g><title>' + esc(p.t) + '</title><path d="M' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + 'V' + (p.y - 9).toFixed(1) + '" stroke="#0D1F2D" stroke-width="2"/><circle cx="' + cx.toFixed(1) + '" cy="' + (p.y - 19).toFixed(1) + '" r="11" fill="#0D1F2D" stroke="#fff" stroke-width="2"/><text x="' + cx.toFixed(1) + '" y="' + (p.y - 14.5).toFixed(1) + '" text-anchor="middle" fill="#fff" style="font-weight:700;font-size:12px">' + esc(p.t.trim().charAt(0).toUpperCase()) + '</text></g>' }).join('');
   const me = o.here != null && o.here >= a - .1 && o.here <= b + .1 ? '<circle cx="' + X(o.here).toFixed(1) + '" cy="' + Y(ft(Math.min(b, Math.max(a, o.here)))).toFixed(1) + '" r="7" fill="#1277E8" stroke="#fff" stroke-width="3"/>' : '';
   return '<svg class="prof" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Elevation from ' + lo.toLocaleString() + ' to ' + hi.toLocaleString() + ' feet"><path d="' + area(a, b) + '" fill="#887AC5" opacity=".55"/><path d="' + green + '" fill="#1F7A4F"/><path d="' + ln(a, b) + '" fill="none" stroke="#403764" stroke-width="2.5" stroke-linejoin="round"/>' + st + lab(X(hm), Y(hi) - ((o.people || []).some(p => Math.abs(X(p.mi) - X(hm)) < 50) ? 36 : 9), hi.toLocaleString() + ' ft', an(X(hm)), '#403764') + ax + me + ppl + '</svg>' }
 const land = '<svg class="land" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"><path fill="#887AC5" d="M0 78 38 44l30 20 46-46 44 44 52-20 40 26 60-46 48 40 42-22v110H0z"/><path fill="#5E538F" d="M0 100l50-22 40 18 62-34 50 32 70-24 58 30 70-28v78H0z"/><path fill="#BE452A" d="M0 118h30l8-20h44l8 20h120l10-26h60l10 26h110v32H0z"/><path fill="#533C36" d="M0 134c90-14 150 8 230-2s120-8 170 2v16H0z"/></svg>';
-window.CM = { E, API, $, esc, G, toast, get, post, svg, code, pin, dist, line, from, buildCourse, fillGaps, place, newId, photos, base, drawRoute, profile, land, USGS, rad };
+window.CM = { E, API, $, esc, G, toast, get, post, svg, code, pin, dist, line, from, buildCourse, fillGaps, place, newId, photos, base, drawRoute, drawPlaces, profile, land, USGS, rad };
 })();

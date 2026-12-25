@@ -33,6 +33,7 @@ label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
 .pin .ic{width:19px;height:19px;stroke-width:3.2}.pin.P,.pin.F{background:var(--tape);color:#111}.pin.W{background:#1C5FB0}.pin.C{background:#B8391F}.pin.A,.pin.H{background:var(--teal)}
 .pin.sm{width:22px;height:22px;border-radius:50%}.pin.sm .ic{width:12px;height:12px}
 .pin.ok{background:var(--green);color:#fff}.pin.miss{background:#7A1016;color:#fff}.pin.out{opacity:.45}
+.pin.stn{border-radius:50%}.pin.K,.pin.K .ic{color:#111}.pin.K{background:#F2B632}
 .pin.nx{outline:4px solid var(--red);outline-offset:2px}
 .pin b{position:absolute;right:-7px;bottom:-7px;background:var(--navy);color:#fff;border-radius:9px;font-size:11px;padding:0 5px;line-height:16px}
 .row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.row>div:nth-child(2),.row .g{flex:1}

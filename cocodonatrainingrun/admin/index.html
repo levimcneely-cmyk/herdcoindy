@@ -55,7 +55,7 @@ details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px 
 </section>
 <section id="tM" hidden><div id="m"></div><div class="w">
   <div id="mt"><button id="add">Add a marking</button><button id="bs">Satellite</button></div>
-  <p class="note">Tap a marking to change it. Hold and drag it on the map to move it.</p><div class="seg" id="flt" style="margin-top:10px"><button data-f="key">Turns and stations</button><button data-f="all">Everything</button></div><div id="ls"></div></div></section>
+  <p class="note">Tap a marking to change it. Hold and drag it on the map to move it.</p><div class="seg" id="flt" style="margin-top:10px"><button data-f="key">Signs only</button><button data-f="all">Everything</button></div><div id="ls"></div></div></section>
 <section id="tS" class="w" hidden>
   <h3>Send it to your crew</h3><div id="links"></div>
   <h3>Course</h3><div class="box" id="ci"></div>
@@ -64,6 +64,7 @@ details{border-bottom:1px solid var(--line);padding:4px 0}summary{font:700 17px 
   <details><summary>Tape spacing</summary><p class="note">Hangs polka dot tape between turns so runners always see the next marking.</p><label for="gp">Miles between tape</label><select id="gp"><option value="0.25">Every quarter mile</option><option value="0.5" selected>Every half mile</option><option value="1">Every mile</option><option value="0">No tape</option></select><button class="wide" id="gpGo" style="margin-top:8px">Space the tape</button></details>
   <details><summary>Sections</summary><p class="note">Each section gets its own link. The number is the mile where it ends.</p><div id="se"></div><button class="wide" id="seA">Add a section</button></details>
   <h3>What's next</h3><div class="box"><b>Got another race coming up?</b><p class="note" style="margin:2px 0 10px">Send the GPX and your marking list. We'll build it, brand it, and have it ready for your crew. Same goes for a reroute on this one.</p><a class="btn dk2 wide" data-more>Set up another race</a></div>
+  <div class="box warn" id="ap" hidden><b>Owner: approve the starting course</b><p class="note" style="margin:2px 0 10px">Locks this route in as the approved one, so the race director can publish marking changes.</p><button class="go wide" id="apGo">Approve this course</button></div>
   <details id="own" hidden><summary>Load a new route (owner)</summary><p class="note">Upload a GPX. The app cuts it at Crown King and places the known turns, stations, and tape. Your current markings are replaced.</p><button class="wide" id="gx" style="margin-top:8px">Choose GPX file</button><input type="file" id="gf" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></details>
   <details><summary>Download</summary><button class="wide" id="csv">Marking list with progress (CSV)</button></details>
   <details><summary>Clear test check-ins</summary><p class="note">Wipes every check-in and problem report so the crew starts at zero. Your markings stay.</p><button class="wide" id="clr" style="margin-top:8px">Clear all check-ins</button></details>
@@ -101,7 +102,7 @@ async function load(quiet){
     else{marks=Object.assign({up:{},sweep:{},down:{},issue:{}},r.marks);recent=r.recent||[];if(r.pins&&r.pins.version>=live.version)live=r.pins;at=r.t;owner=r.role==='owner';enter()}}
   catch(e){if($('app').hidden){$('login').hidden=false;$('pwM').textContent='No connection. Try again.'}else $('stamp').textContent='No connection. Showing '+(at?clock(at):'saved')+' data.'}
   busy=false}
-function enter(){$('own').hidden=!owner;$('closed').hidden=!over();document.querySelectorAll('[data-more]').forEach(a=>a.href='mailto:'+E.more+'?subject='+encodeURIComponent('Another race for the course marking app')+'&body='+encodeURIComponent('Hi Levi,\n\nRace:\nDate:\nDistances:\n\nGPX and marking list are attached.\n\nThanks,\n'+E.boss));$('login').hidden=true;$('app').hidden=false;$('local').hidden=!!API;use()}
+function enter(){$('own').hidden=!owner;$('ap').hidden=!(owner&&API&&!live.version);if(draft&&!live.version&&JSON.stringify(draft.pins.pts)!==JSON.stringify(window.COURSE.pts)&&!owner){draft=null;G.set('draft',null)}$('closed').hidden=!over();document.querySelectorAll('[data-more]').forEach(a=>a.href='mailto:'+E.more+'?subject='+encodeURIComponent('Another race for the course marking app')+'&body='+encodeURIComponent('Hi Levi,\n\nRace:\nDate:\nDistances:\n\nGPX and marking list are attached.\n\nThanks,\n'+E.boss));$('login').hidden=true;$('app').hidden=false;$('local').hidden=!!API;use()}
 function out(bad){pass='';try{sessionStorage.removeItem('cm-pass')}catch(e){}$('app').hidden=true;$('login').hidden=false;if(!bad)$('pwM').textContent=''}
 $('pwGo').onclick=()=>{pass=$('pw').value;try{sessionStorage.setItem('cm-pass',pass)}catch(e){}$('pwM').textContent='Checking';load()};$('pw').onkeydown=e=>{if(e.key==='Enter')$('pwGo').click()};$('out').onclick=()=>out();$('out').hidden=!API;
 
@@ -126,7 +127,7 @@ $('iss').onclick=async e=>{const id=e.target.dataset.fix;if(!id)return;e.target.
 /* map and markings */
 let map,bl,rl=[],pl,sat=false,adding=false,cur=null,fitted=false;
 function mapInit(){if(map)return;map=L.map('m',{zoomControl:false});bl=CM.base('topo').addTo(map);pl=L.layerGroup().addTo(map);map.on('zoomend',pins);map.on('click',e=>{if(!adding)return;const q=LN.snap([e.latlng.lat,e.latlng.lng],0,LN.total);if(q.off>400)return toast('Tap closer to the course line');addMode(false);openEd(place(LN,{id:CM.newId('n'),mi:q.mi,code:'R',n:1,note:''}),true)})}
-function pins(){if(!map||!map._loaded)return;pl.clearLayers();const z=map.getZoom(),M=marks[mode];P.signs.forEach(s=>{if(z<12&&s.code==='P')return;const w=z<14?22:32,k=L.marker([s.lat,s.lon],{draggable:z>=13,icon:L.divIcon({className:'',iconSize:[w,w],html:pin(s,(M[s.id]?M[s.id].s===2?'miss ':'ok ':'')+(z<14?'sm':''))})});
+function pins(){if(!map||!map._loaded)return;pl.clearLayers();const z=map.getZoom();CM.drawPlaces(pl,P,z);const _z=z,M=marks[mode];P.signs.forEach(s=>{if(z<12&&s.code==='P')return;const w=z<14?22:32,k=L.marker([s.lat,s.lon],{draggable:z>=13,icon:L.divIcon({className:'',iconSize:[w,w],html:pin(s,(M[s.id]?M[s.id].s===2?'miss ':'ok ':'')+(z<14?'sm':''))})});
   k.on('click',()=>openEd(s));k.on('dragend',e=>{const p=e.target.getLatLng(),q=LN.snap([p.lat,p.lng],s.mi-3,s.mi+3);if(q.off>400){toast('Keep it on the course line');return pins()}edit();const x=P.signs.find(y=>y.id===s.id);x.mi=q.mi;place(LN,x);delete x.chk;save();toast('Moved to mile '+x.mi.toFixed(1))});pl.addLayer(k)});
   crew.forEach(c=>L.marker(LN.at(c.mi),{zIndexOffset:900,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,38],html:'<div class="vb">'+esc(c.name.trim().charAt(0).toUpperCase())+'</div>'})}).bindPopup('<b>'+esc(c.name)+'</b><br>Last seen near mile '+c.mi.toFixed(1)+', '+day(c.t)).addTo(pl));
   Object.values(marks.issue||{}).forEach(x=>{if(x.lat)L.marker([x.lat,x.lon],{icon:L.divIcon({className:'',iconSize:[32,32],html:'<div class="pin C">'+svg('warn')+'</div>'})}).bindPopup(esc(x.note)).addTo(pl)})}
@@ -146,7 +147,7 @@ $('eD').onclick=()=>{edit();P.signs=P.signs.filter(x=>x.id!==cur.s.id);save();cl
 const url=i=>new URL('../',location.href).href.replace(/index\.html$/,'')+(i==null?'':'#s'+(i+1));
 function setup(){const row=(t,i)=>'<div class="row"><div class="g" style="flex:1"><b>'+esc(t)+'</b><div class="note">'+(i==null?'Volunteers pick their own section':'Opens on this section')+'</div></div><button data-q="'+(i==null?'':i)+'">QR</button><button data-l="'+(i==null?'':i)+'">Share</button></div>';
   $('links').innerHTML=row('Everyone')+(P.sections.length>1?P.sections.map((c,i)=>row(c.name,i)).join(''):'');
-  const ck=P.signs.filter(s=>s.chk).length;$('ci').innerHTML='<b>'+LN.total.toFixed(1)+' miles, '+P.signs.length+' markings</b><p class="note">'+(live.version?'Published version '+live.version:'Starting version')+(ck?'. '+ck+' spots still need your check on the map.':'.')+'</p>';
+  const ck=P.signs.filter(s=>s.chk).length;$('ci').innerHTML='<b>'+LN.total.toFixed(1)+' miles, '+P.signs.reduce((a,x)=>a+(+x.n||1),0)+' signs at '+P.signs.length+' spots</b><p class="note">'+(live.version?'Published version '+live.version:'Starting version')+(ck?'. '+ck+' spots still need your check on the map.':'.')+'</p>';
   $('se').innerHTML=P.sections.map((c,i)=>'<div class="se"><input data-sn="'+i+'" value="'+esc(c.name)+'" aria-label="Section '+(i+1)+' name"><input data-st="'+i+'" inputmode="decimal" value="'+Math.min(c.to,LN.total).toFixed(1)+'" aria-label="Section '+(i+1)+' end mile"'+(i===P.sections.length-1?' disabled':'')+'><button data-sd="'+i+'" aria-label="Remove section">'+svg('wrong',20)+'</button></div>').join('')}
 const qrSvg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:8,margin:24,scalable:true})};
 function showQr(i){const t=i==null?'Everyone':P.sections[i].name,g=qrSvg(url(i));$('qrT').textContent=t;$('poT').textContent=i==null?E.name+' '+E.sub:t;$('qrC').innerHTML=g;$('poC').innerHTML=g;$('qr').classList.add('on')}
@@ -157,7 +158,7 @@ $('se').onchange=e=>{const n=e.target.dataset.sn,t=e.target.dataset.st;edit();if
 $('se').onclick=e=>{const b=e.target.closest('[data-sd]');if(!b)return;if(P.sections.length<2)return toast('Keep at least one section');edit();P.sections.splice(+b.dataset.sd,1);reflow();save()};
 $('seA').onclick=()=>{edit();const l=P.sections[P.sections.length-1],m=+((l.from+LN.total)/2).toFixed(1);l.to=m;P.sections.push({name:'New section',from:m,to:+LN.total.toFixed(1)});save()};
 $('gpGo').onclick=()=>{edit();const g=+$('gp').value;let s=P.signs.filter(x=>x.code!=='P'||marks.up[x.id]);P.signs=g?CM.fillGaps(LN,s,g):s;save();toast(P.signs.length+' markings now. Publish when ready.')};
-const WORD=[[/wrong|check/i,'W'],[/^l$|left/i,'L'],[/^r$|right/i,'R'],[/^s$|straight/i,'S'],[/tape|ribbon|polka|confidence/i,'P'],[/flag/i,'F'],[/aid/i,'A'],[/water/i,'H'],[/caution|danger|careful/i,'C']];
+const WORD=[[/critical/i,'K'],[/wrong|^ww$|check/i,'W'],[/sign.*(left|\bl\b)|left.*sign/i,'LS'],[/sign.*(right|\br\b)|right.*sign/i,'RS'],[/^l$|left/i,'L'],[/^r$|right/i,'R'],[/^s$|straight/i,'S'],[/tape|ribbon|polka|confidence/i,'P'],[/flag/i,'F'],[/aid/i,'A'],[/water/i,'H'],[/caution|danger|careful/i,'C']];
 function paste(rep){const bad=[],a=[];$('pl').value.split(/\n/).forEach((l,i)=>{if(!l.trim())return;const c=l.split(/\t|,/).map(x=>x.trim()),mi=parseFloat(c[0].replace(/^mile\s*/i,'')),w=c[1]||'',k=E.codes[w.toUpperCase()]?w.toUpperCase():(WORD.find(x=>x[0].test(w))||[])[1];if(!(mi>=0&&mi<=LN.total)||!k){if(!(i===0&&isNaN(mi)))bad.push(i+1);return}a.push(place(LN,{id:CM.newId('n'),mi,code:k,n:1,note:c.slice(2).join(', ').slice(0,140)}))});
   if(!a.length)return toast('No lines I could read. Use: mile, type, note',3500);edit();P.signs=(rep?[]:P.signs).concat(a);save();if(!bad.length)$('pl').value='';toast((rep?'Replaced with ':'Added ')+a.length+(bad.length?'. Couldn\u2019t read line '+bad.join(', '):'')+'.',bad.length?5000:2400)}
 $('plA').onclick=()=>paste(false);$('plR').onclick=()=>paste(true);
@@ -170,16 +171,17 @@ $('clr').onclick=async()=>{if(sample)return toast('Exit the sample day first');c
 
 /* sample day: made-up crew on the real course, never saved or sent */
 $('smp').onclick=()=>{sample=true;const S=P.signs,c=P.sections,now=Date.now(),mk={up:{},sweep:{},down:{},issue:{}},ev=[],by=(l,n,end)=>l.forEach((s,i)=>{const t=now-(end+(l.length-1-i)*11)*60000;mk.up[s.id]={s:1,n,t,p:''};ev.push({t,id:s.id,m:'up',s:1,n,p:''})}),sec=i=>S.filter(s=>c[i]&&inS(s,c[i],i,c.length));
-  const a=sec(0),b=sec(1),d=sec(2);by(a,'Ana',38);by(b.slice(0,Math.round(b.length*.42)),'Marcus',4);by(b.slice(Math.round(b.length*.74)).reverse(),'Priya',9);by(d.slice(0,Math.round(d.length*.6)),'Joel',21);
-  const p=LN.at(9.1);mk.issue.x={s:1,n:'Marcus',t:now-26*60000,p:'',note:'Tree down across the trail. Passable on foot. (mile 9.1)',lat:p[0],lon:p[1]};ev.push({t:now-26*60000,id:'x',m:'issue',s:1,n:'Marcus',p:''});
+  const a=sec(0),b=sec(1),d=sec(2);by(a,'Ana',38);by(b.slice(0,Math.ceil(b.length*.5)),'Marcus',4);by(d,'Joel',21);
+  const p=LN.at(14.2);mk.issue.x={s:1,n:'Marcus',t:now-26*60000,p:'',note:'Tree down across the trail. Passable on foot. (mile 14.2)',lat:p[0],lon:p[1]};ev.push({t:now-26*60000,id:'x',m:'issue',s:1,n:'Marcus',p:''});
   marks=mk;recent=ev.sort((x,y)=>y.t-x.t).slice(0,14);mode='up';at=now;$('smpB').hidden=false;draw();scrollTo(0,0)};
 $('smpX').onclick=()=>{sample=false;marks={up:{},sweep:{},down:{},issue:{}};recent=[];$('smpB').hidden=true;draw();load()};
 
 /* publish */
 $('undo').onclick=()=>{if($('undo').dataset.y){draft=null;G.set('draft',null);delete $('undo').dataset.y;$('undo').textContent='Discard';fitted=false;use();toast('Changes discarded')}else{$('undo').dataset.y=1;$('undo').textContent='Sure?';setTimeout(()=>{delete $('undo').dataset.y;$('undo').textContent='Discard'},4000)}};
+$('apGo').onclick=()=>{edit();save();$('go').click()};
 $('go').onclick=async()=>{if(ro())return toast('This race is wrapped up');if(sample)return toast('Exit the sample day first');const p=clone(draft.pins);delete p.version;if(!API){live=Object.assign(p,{version:live.version+1});G.set('pins',live);draft=null;G.set('draft',null);use();return toast('Saved on this device')}
   $('go').disabled=true;$('go').textContent='Publishing';try{const r=await post({a:'pins',pass,c:E.id,base:draft.base,pins:p,by:E.boss});
-    if(r.ok){live=Object.assign(p,{version:r.version});draft=null;G.set('draft',null);use();toast('Live on every phone')}
+    if(r.ok){$('ap').hidden=true;live=Object.assign(p,{version:r.version});draft=null;G.set('draft',null);use();toast('Live on every phone')}
     else if(r.conflict){if(confirm('Someone else published while you were editing. Replace their version with yours?')){draft.base=r.version;G.set('draft',draft);toast('Tap Publish again')}else{await load()}}
     else toast(r.error==='closed'?'This race is wrapped up':r.error||'Couldn\u2019t publish',4500)}catch(e){toast('No connection. Your changes are safe here.',3000)}$('go').disabled=false;$('go').textContent='Publish'};
 

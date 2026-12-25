@@ -15,7 +15,7 @@ const NEW_PASSCODE = '';
 const NEW_OWNER_PASSCODE = '';
 // Every race sold gets a line here. ends: when it goes read-only. route: fingerprint of the approved course line (dev: sha256 of its points).
 const RACES = {
-  cocotrain27: { ends: '2027-04-17T00:00:00-07:00', route: '8yO8J7H8Q0h5SaYzPERQeOU6YZuKz0wKMSgdY5PoReQ=' },
+  cocotrain27: { ends: '2027-04-17T00:00:00-07:00', route: 'neWAz8EsJH2IiVzoVRKrQCQ7xmEfzdKAQVxzJfHhtfQ=' },
 };
 const NAME = 'Aravaipa Course Marking';
 const MAX_TRIES = 10, LOCK_MINUTES = 15, CHUNK = 45000;
