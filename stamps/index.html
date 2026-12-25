@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stamp finder</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#17181a">
+<meta name="apple-mobile-web-app-title" content="Stamp finder">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Oleo+Script:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#17181a;--deep:#2b2d30;--card:light-dark(#fffdf6,#1d3a30);--ink:light-dark(#23302b,#fffdf6);--soft:light-dark(#55625c,#d5e2d9);--line:light-dark(#d9cdb8,#4c7263);--link:light-dark(#1f5a43,#f3cf9a);--red:#b3202c;--green:#235a45;--kraft:#c79a63;--cream:#fffdf6;--pale:light-dark(#e4efe6,#2c5445);--dots:radial-gradient(circle,#ffffff80 1.6px,#0000 2.2px) 0 0/16px 16px;--plaid:repeating-linear-gradient(0deg,#fff5 0 3px,#0000 3px 15px,#0b2a1e66 15px 21px,#0000 21px 30px),repeating-linear-gradient(90deg,#fff5 0 3px,#0000 3px 15px,#0b2a1e66 15px 21px,#0000 21px 30px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:500 20px/1.5 Nunito,Verdana,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:auto;padding:20px 18px 48px}
+h1,h2,.price{font-family:"Oleo Script",Georgia,serif;font-weight:700!important}
+h1{font-size:clamp(36px,10vw,46px);line-height:1.1;margin:0 0 12px;text-wrap:balance;outline:0}
+h2{font-size:29px;line-height:1.2;margin:0 0 10px}
+p{margin:0 0 14px}
+button,.btn{font:700 21px/1.25 Nunito,Verdana,sans-serif;display:block;width:100%;min-height:64px;padding:14px 18px;border-radius:8px;border:2px solid var(--kraft);background:#25272a;color:#fff;cursor:pointer;text-align:center;text-decoration:none;margin:0 0 14px}
+.go,.card .go{background:var(--red);border-color:var(--red);color:#fff;outline:2px dashed #ffffffb0;outline-offset:-8px;min-height:78px;font-size:25px}
+.card{--mat:var(--green);--pat:var(--dots);position:relative;color:var(--ink);border:14px solid #0000;border-radius:4px;padding:22px 16px;margin:0 0 34px;overflow-wrap:break-word;background:linear-gradient(var(--card),var(--card)) padding-box,var(--pat) border-box,linear-gradient(var(--mat),var(--mat)) border-box;box-shadow:0 5px 14px #000a}
+.card:nth-of-type(even){--mat:var(--red);--pat:var(--plaid)}
+.card:nth-of-type(3n){--mat:var(--kraft);--pat:var(--dots)}
+.card::after{content:"";position:absolute;left:-14px;right:-14px;bottom:-23px;height:10px;background:radial-gradient(circle at 50% 0,var(--mat) 9px,#0000 9.6px) 50% 0/20px 10px round no-repeat;background-repeat:round no-repeat}
+.card>:last-child{margin-bottom:0}
+.card button:not(.go),.card .btn{background:#0000;border-color:var(--link);color:var(--link)}
+.card a:not(.btn){color:var(--link);font-weight:700;overflow-wrap:anywhere}
+.soft{color:var(--soft);font-size:18px}
+:focus-visible{outline:4px solid #ffc24d!important;outline-offset:3px!important}
+input[type=text],select{font:500 21px Nunito,Verdana,sans-serif;width:100%;min-height:64px;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin:0 0 14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.scene{display:block;width:100%;height:auto;margin:0 0 10px;overflow:visible}
+.btn{display:grid;place-items:center}
+.back{width:auto;min-height:52px;font-size:19px;padding:10px 20px;margin:0 0 18px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.shots img,.hero{width:100%;border:8px solid var(--cream);border-radius:3px;box-shadow:0 5px 14px #000a;display:block;object-fit:cover;background:var(--deep)}
+.shots img{aspect-ratio:1}.hero{max-height:320px;margin:0 0 20px}
+fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:800;font-size:22px;padding:0;margin:0 0 10px}
+.opt{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 16px;border:2px solid var(--line);border-radius:12px;margin:0 0 10px;cursor:pointer}
+.opt input{width:28px;height:28px;flex:none;accent-color:#235a45}
+.opt:has(:checked){border-color:var(--link);background:var(--pale)}
+.price{color:light-dark(#b3202c,#ffd9a0);font-size:clamp(40px,12vw,56px);line-height:1.1;margin:0 0 8px}
+.warn{background:var(--red);color:#fff;border-radius:4px;outline:2px dashed #ffffffb0;outline-offset:-8px;padding:20px;margin:0 0 18px}.warn p{margin:0}
+.status{border-radius:4px;background:var(--green);color:#fff;border:3px double #fff;padding:14px 16px;font-weight:800;font-size:23px;line-height:1.25}
+h3{font-size:21px;margin:18px 0 4px}dl{margin:0 0 16px}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;padding:12px 0;border-bottom:2px solid var(--line)}
+dt{color:var(--soft)}dd{margin:0;font-weight:800;text-align:right}
+ol,ul{margin:0 0 16px;padding-left:1.3em}li{margin:0 0 10px}
+.box{border:2px dashed var(--line);border-radius:12px;padding:14px;margin:0 0 14px;white-space:pre-wrap;font-size:18px}
+.card button.row,.row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;text-align:left;font-weight:500;font-size:19px;padding:10px;color:var(--ink);border-color:var(--line)}
+.row img,.noimg{width:76px;height:76px;border-radius:10px;object-fit:cover;background:var(--deep);display:block}
+.row b{display:block;line-height:1.25}
+.bar{height:16px;border-radius:9px;background:var(--deep);overflow:hidden;margin:0 0 22px}.bar i{display:block;height:100%;width:35%;background:var(--red);animation:go 1.8s ease-in-out infinite alternate}@keyframes go{to{margin-left:65%}}
+#note{position:fixed;left:16px;right:16px;bottom:16px;max-width:608px;margin:auto;background:#235a45;color:#fff;border:2px solid #fff;border-radius:14px;padding:16px 18px;z-index:2}
+</style>
+<main id="app"><h1>What’s it worth?</h1><p>Opening the stamp finder.</p></main>
+<style>
+main{padding-bottom:20px}
+footer{max-width:640px;margin:auto;padding:10px 18px 48px}
+footer a{display:grid;justify-items:center;gap:10px;color:#fff;font-size:16px;line-height:1.45;text-align:center;text-decoration:none;padding:14px 0}
+footer img{width:84px;height:auto;display:block}footer b{font-size:19px}
+</style>
+<footer><a href="https://herdcoindy.com" target="_blank" rel="noopener"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAAB+CAYAAABhy172AAA2bElEQVR4Xu19CZRkRZX2vRFvz6XWBrobWxoUUBBkE0RQUAQ3lG1wYQRBnBHFcRvF5VdG1NEBBxVn3BHcUFQEdVBHUUQEGURUUAFFG5Gm6a4tK7e3Rtz/3JeZZXV1ZeVSmbVgf+fUgarOfC9evLgRd/0uwk48KrF582Yvl7M2GCgPJdAHCin2IkWPIYRhJHQ0ECHiNCI+BAT3SIG3xKXw5uyuuz7yqJyQLoFdfm8nViCICkNBRR1OgMejwCNJ0xOJKOvYNhIAaK2B+Kc+dkQEIQQIgRCGkRaID2mC7xGqKzOZ0dtW4CMuOXYKyCoHEdl+aeopIPA0gfA8QHicbduglIYkSfjf059WYGGRUoJpmhAEQQgA3xSaPmDnhu9u9d1HM3YKyCpFZXx8vXCNk4D0PxLAUxzHESpJIFGqLYFYCHyq2JYFURxPKkUXj08WL9uwYYO/SqdqUdgpIKsMUaVwCAl4ORGcZpnmek0EcRwvWijmA58ohmFCHIU/CKuVfxlYs/t9q2y6Fo2dArIKUCpt2QW1/Vxh4BkIcLTjOE4cR5AkaklG7zoO2yh/VUq/LpMf/taS3HSFYKeArGCUSpMHGALO0lqfatvOY9lO4NOCje2lhmWZkCQ6TBJ1USY39B+IuDTSuczYKSArENXi5NOFKf+JNL3QcewcCwUb3MsNtk1M04Awij4zXQzfuHbt2spyj6nf2CkgKwREZISVyWeTkK8FouMdxzGjKEy9USsJfIo5jgNV3/+alxk6FxFLK2l8vcZOAVlmEG1yfH/oJEFwHgEdZdu2iKJoWdSodtEQEt+vfoM0XY2I0suNXN3u91cTdgrIMoHoQdcvZ08WhnidQHEEe4xYMNqJWawUGIaRCjKrXolKPl319VtGR0eLK2V8vcBOAVlibNmyJTMwYJ+CgK8zhDwMheibm3YpwKcJg9UuP/D/V+norFxut61Lce+lwE4BWSIUCn8Zso38qSDw1YaUhzQ8UqvpxGgF13XB9/0b3Az+A+JQodXnVwN2CkifQcXiqG+os5HgHNM09+Xb9SuwtxKQCkngX+l6qQG/6l3BOwWkT2BVajDvnkGk3+I6zuM4BYQFo1s0cqVqyYUifXEzSYeciEiU2gNKqWU18HmcqSs4js/PZIb/u9vnXSnYKSA9BtEfbL88cjJK8UbTMJ7CeYKdCkYjy5aNYP5/XvRRFMWIuBkItgHAFACUCMgHBBQCM1rTEALuQkSPMU0jx0Y/okjjJ/z9pVTl6sb7VBJGx2WHdrmzx1O8pNgpID0CxzGq1cKJEuBNKOVRUojUK9UuWBB4YRkGe7NiXtRjgHAXavilFvgLrfW9APFYNlssIO7N2bY7YGpq0yCiN2rb1gZScCgQHUZIh0ghN1qWBZyeslRxldRo94OfFcvhc1ZzQHGngPQAfrnwHET4V0B4FqeLd+KuZaEwDQP8INAoxL1K6ZuQ8Icg1e2eN/IwYlrK0TWKxeKoEMnhEuglgPgC23EG45oAdn3NdlETksr7Mrk172r3OysNOwVkEahUxg9HEm8TQpxomaYMO4hjsCCxLRFF8YNE6jqU4tpKRd3ZzzhCsTj+RNOQ/wSEZ9q2NRSGYV9VL1bzAMCPVXxSNjv6g0VM9bJhp4B0gWJxbF8D5RsB4eWu67i80LRub6NvCEYSx/cooM8qZXw5l8stadygPDl5oLDx/aZhPp/Vrn6CVbsoju9zyTwGs9lVV867U0A6gF8o7AWmPg8Rz7JtZ7QmGO3nSvGJQUT3aqU/6uWGr0TEgG9PRPwerG3btpmWZRmIJTEwkNMAg+z2qi5WzWoGv1r4iGHI17PK1U+w67dSrnzlkks/9o/vec972p+wFYCdAtIGKpWxdYawXqtJn+vYzi5sY3Sqw7NwKKUD0vRuRPFnFHpPALGBgHYBggEAyCGQR4guEJkAwEZCRUqxVWt9v0Dxk0jJm/L5/FgbQ24KFsZSacuoaXoHaaVfIYV4aSdC3g0aLuo4iv85kx/5dDfXWC7sFJAFMDY2lvMcebYhxRsty9ojihdn3BKvTkRkTxXr50KkOjoQ6VRFq7li+b+1QdUWlkjdtWlwUdMDGug6P9AfHh4efrCbRVOtTjzNEOZVALChZgP1V8VqgJ9Xk5pIFBybW0V17jsFZB6kGbbl/MkA8BbbcQ7i06JX9Ri13KW/CUEnYG+XYbsQBOVzXHfoik6+2wDRWM6viPcYhvkGrTX2+/SYDcex2Vt348Rk5fmrpcZ9p4DMAtHUoF+mFyDCa6Q0nirk0u2w7YCr+sIo/p3S/jH5/Prxdr7TDNXSxJsM0/wgEZmdqouLATOuhNXgrd7AyCWLuc5SYaeAAEBQLD6BpHqpJv1iy7T2Zp4oDtYtZfS5FerRdVJJ8hIvN/K1Vp9vB+XixKtM0/goIrq9OiFbIVW1tCokGp6Ryw3f1erzy42/WwGhycmBigVHS8SXAuDzHMce5EXSaVrIUoF33sAPbvRyw89BxJ4ZDqXStpdahvNJITC/VM/OAcTAD37gZodO7OWz9AN/NwJy4403GgcccMDajCMOA4TjlNLHSyn3sm2rkdrRj/ntGYQQpCh+USaz5js9u2gd5fLkCwwhPmeaxpow7JnsNUUtoZEzDsILvOzIxb1+nl7iUSUgtXjCX51iccCzbdyVSD9Gx2ojCsEUnIcA0L6GYQxz8IpPiwbz4EoHjzeMglu9zMjRiNiXOEK1OHmUkOKLpmXuwfGdfqMWZadKHIanZgd3/d9+369brEoBIfqtBbAhX62Ge6AWjwPEjULgY7WiDYSwOwLsRgAZIGIKKSGkBGYdbKSCryTboh2k6lUQfMFA+9JYh4cJgesQxVaHjG9jNrulnWu0g3J58kCBeI1tmXstxUnCToc4ih9WAM/LZod/084YlxqrQkCIyIui8kYdh4cTicMQaT8C2BsAh4UQJi8gQARdr4VISZrrnLSrTRiagYgSANSWZViGaQGgAX5p+jIvP/L6Xi6aSqXwFIn0HSHkLkthuLM9EobRnbESz1lsELQfWLECQlu2ZIKscxgIPBERnqGU3t+yTLtWa8BxCa5xYEFIUzXampsZNnNMiyjS3zvJvF1O8Fj5pyH4aeVetfp1Lzdyeq/HVSmOnyYN4ysAYCxFnISfpVqpftnLDZ/ZLxWyWxjdfrFfqE5OPlY44qUBwekA+iAOLtVqGJg8LW7qZaotfl5EtYo7FgI+VRj10Bz4QahIqaICKADROAGNIYqjhRC5pVgIi8F8LO0ENL2YazZDJj/6jXJ5/AjP8d4cBGm6WF/B97Bs6wy/XODiqkv7erMOsWIEpFDYupdt2q9BAWdYprUrL1h2O/r+ji+IDbxaqoaYKTzluEWSqAKgmkTASUDcCkQPaQ0Pg6CHDcAtKGgySfSU1v62wcENk355/GwU4ugO52xlID1R6I/9GkwUifci+c+ybfvJ/U5HYeHn9y0N8b5qaWIzc2zRjWTET5k+SAOtj5QyDBQOIGwkoo2GYWyOlf5mNjv0q349fwPLrmIx24dlZM4XQp5vN0kEbPSt4InkU0QpzdV2DwEQl6DejyDuJq3vE2SM2XmcBMhNLUQYQEROpTJ5iSmN17Lna6WfHnORqlsArF++yMkO/88OH+gRqsVtT5em/V0iyizFHLH6nCTxFAB+lYD2QxBHOo5tNFTodLHWVc0wDMug6Qot8FYiiqQUv3WcgT/06NFXhoD4pfHjUJr/YVnmwbzwZ7OV8yJg9ybbGVEUbyOi2xHxFkXqtiRJHhis6m24fn210wnxp6b2QAs+YTv2c7hPTLv2y0oCbxhJEk8LQz7ZdYce6PXYOHsZtDhfIt6SaP1Ox7afyomaSwHWCvi9NzSIZu+n9jkzVan5M1EUT2pS38JYvN8dHPxTr8a6LCcI0ZZMUHUuQMS3mKbpzPa7s+1g2TbzKykg+KkQ4ksa1Q8ymdGHFvvQ1dLES6Q0/t20zI1LoVv3CxYH2eLoLjczfCgi9nzlcn29Xyl8yPWc11cr1YQTkPv1LL0Cbxq8bqIw2KwI3ux5gz2hQmUlfknh+4U9/Yp9nePY70LE7YQj3TmIVBAE12oQz749d9fxbnboc4sVDiKSldL4JYZpflkaclULB0MaBlP+3NUP4ahpMZi4mcF3VqvVmzzPW/HCweAYl1+tcgnBegHwpWp58l0s6Itd3EsqIH5p7FmC4Huu6x7HO3gji5SPS/aHJ0rdoYFO9LLDp+RyQzcei8f2hPO/UCg8BlG8ChFTYujVjrRqRMNM78CxsXtyvX4mRKxIw3xNEPhjbBusFtTzyQzLsi4K/OmrC4VH9lzM2JdExQqC6b11ol+LCK8yTdOdvUjrHEqMy6KkdNHg4GOZ82k70KZNTrDb0DpQ8HgFyVpTGLECfbPntVc0xMweEuO7TNNcuxTBr36iHgshJH2Ck1U/D3z7ItJ6g5cdPq0f9/XLU68QUnyOa0dWk72WMtC7aVLkfbHyT87n193Tzfz0TUBoamowtOQxRMmLCeA5juMMzqX154Q1pVSR4uQN7sDoDgVApdLkkwzBPK/4bK31kwDAMwyDi/LYiHtIqfidhPBjSsSBaS2RN/S9+bJD2VNVrUz9zLGtI5cihaKfqD+7QoRPIODBTiZ/ZLU8/ZtMbuTJ/bgvz11QLlzheM5Zvr/6+nimmcOh/2tJ4pW3/uLXdx17bGdaSc8FxC9s3UvYzplAdDog7stCwMfe3KIctjeUSrZppc5ysyPfn/1yw7D0JEqSfwXEk23bzjUq+mbvYGyUxXFMiDAlhBxO2wfE4dVeZoQ5YctzF0ulNPEFz3Vf7i9B4GspwNWFMy7PKLrbywwd1C8u3MrY2Dpw5c22Ze25ElVUVtEXckPX12BFCPF/AsS7LS9/S7vvqGfKJZVKuwRCvUkIOMeyzDXssmV1Zj5vEatVSqmpKEzOyA2O3tAY7Pj4eD7j4ptB69fZjpPyNjXbtfjaQgim3Rzmem7+3XMzL65WplgV4JSF7VJSBcAmSAOLjw7E9ZZs7NFiu/2BBx5oED30HJk1ax6ulibeqZLkKj6+V4qqxQu/FhtLikSUZRtzvofnDVoIkbFd95nVcnlPqlSehpnMw+1MVE9WTGV68sRAJD9zHPsCAFzD0e9mDOZ16ptEJepfZgtHuTx1cDZjfN9xvHcDwBALRqvgFE8Op6E00jBYGF3HOb1annrv3IdXRA+2ut5qBBvsCGDssUc2lZR+wc0Of01rfU2aGLrMmHHqJMm9KlHnEOIrEUVcy6yYH/zu/UoFPM/bI6Dore0+wqIFpFIaf51pG18zTfPxvKhb1TenHLFJ/FkvN/ylxiArxamTDAHfNw3zqe1coxlqAaOI2cXfVCpNvmz25wyBW8IgYFaRdudmVYC0Zk1roFrFfD8HzEmEsdYXBmEwVWdMXBbUgoPo+35wcZSIo9zs0BVEtJ/tWHY7G2DKJgl0XrU0eXlQmXpDZXx8/UIPsqjV4lcmz5PC+BgByVaCwajrgn9UFB6Vy61llnKmwzzNNs0r+QjsVckn0+8nsdocxHDU0FAt0hxVCockpDnw6LUzkasFdYHXRPoCrWE6kxu+vJ8ZsZXS5Addz7kgmCdHrt+oGdzBn3RM52cHa3Zrubx1N0HmLwzT2L1dDyXPGZ+EyHZsEPwuiON/yOdH5/VydX2ClMsTzxNCXNqucDSAgB9oCAdXsVmG+ZleCgcjjhNwPGe9bdDMUaoETQBQ+Kg7QWqp/sI0rUsQ4Q0Aj7j9XKgo4ROBH2xb6lPEdRzWDm5EIY5vCAfDQPN0x3XaFg4Gzxmr46xymY6zn0T4z2ZBxa4EpFzetlYAfkxKw2nn5GCkHK1RdKeTqaYpAMVicQ2B/qRpGoO9OjlmIwxCEFK8rFh8+An89zBETg2PF3VkrlDwC68LvlUsek4/h+l5w3/Rmlil7udttkO9qOonkStOd93BPzf+kRuhak1nLkYjCKpVME3ruKBcmDeruysBESAvcD23Y5cfEXwSsZZgKCB+u5fJ7Nev+meeNNu2ByQ6Z/H9BgYGfCKooHg0igg0HBqimSenl0ApPx8EQbSQUdwr8MYaBMEfNOqz8pjfjgusVHKeIqRx4GI2WN5cpBQmIL2XaHpk7rg7FhCOigOIV0QdsF+wWzeO4r8SRt9Kd/PSxP5CiHP77VOv6aR0MrMJAkACqev30Skg6QmCGGmte5KesxA8b+A3RPR//T5F0vbSiQqQxGvny5owhHyRbVsz6fDdgoPHtuM8rVJOLudSiNnX6VhASCWvcF1nYK5q1SAong8sIAT03YbtESO8yvWcNADYT/DOIqXcuzyNh3MCHgCt/kSsJkgFhKgyMLCtZQlAoVAYDv3p95WL4xd2M/+cJEkE1/fbIZiyz8Tx59zc4EysrIFNmzY5pLkUuzdriDUZ13Fe5JentkvZ6UhAJif/NKA1nDrXW9ColVaJemS+IBJHvDXQtfxwHFAUBKf2m3K/AZ5kYcBz+Xekmb6XjzrUGnviRLP2bA2Uy1MH2Rb80HLcdwoh3lYcH39iV5Mh1A+CIOS+iV19vRXYCeAH/pjUcl6K0rVrs49FgY9TqjcHZs2OAyCEV3D2d2N8HQmIJQYOF0LsPVdAeBGigA8D0n/azvY2Yj1q/hetzV/yTX2Ijzdta32vJL8VagacOCJVs9JCvEcxEDYt9HTlqW0HG1JcZ1vWwX6lDK7rONLGl3QzI0FGcFHSH/uV6cvqG4K4yq276eciSehxlmXle9lzkcu2BeCRlUrhwK4EBA1xvG072+VE8YOEYXiP48bv1hrWzXX/1Sfwl/l8zcAiomcZ0liySj4WZgTYr1SC9aT/tjM8+pAyxv+u2XOx11CY8grLNDc00n84HQgRT2JapU7nYxRHi0B0Xz/cvXwqhUEYEeKXm40Lydir16cXb6aWZbqo6X0NW6TtE4SILAFwBJfAzkYtdQQ+hbhrWUh4POntdcJU5RJ0e104JApxcK+OxXZQV/kGEOFgEGivlDyiXiOOE9KJ+u181+WMXInJ+13XO2B2blyqCRA80S9NHdzNeLjp6Ewzkx6CN11N+reeV5z3eRiI0JfMAS4tdlzruZXiVEqn1LaAQLW6CwHsP1u94t0jjMJJlHBtSvupcXTeXn0K0mj21q1bRwFo13b7+fUCLBAsxBLkvyJhypbyaENao66SbTFF89Zi++WplxmGfOXcxFGeG9d1pAY4hueEywuYj6zd+dFAm3WbnGSdoHYq4V2IG5rm12tFfeFHTdeLNAAFHduRgFQo4HqM/OwFlqZca7zV84b/yhmlAPOXOGqElL/JdeUgES35Ls5jNkzjIBS44vmvukG6oAj/PDS0bvPc7wfB2D4o8BJOfJ7v9FQ14/SoSnHsJNsyfxTkrX9sdwyoa++11+D3hQgLEi+gIe7v9X0bYIZOQNhAd9xhtn2CCCEPdBxnu1TnNJNUINPO1JNK54ck3qSAr8GcmTMegqXEaiGq7gapmov0y7n1IKxHq1h+1LHttZx+Mx+iMOTFeByg+LppmmuUhnP/8Ic/NE3Z5bTyYnHyGen7NGWhHyprLTtblxaaC0T6ZRgGfSkHTk0AwseX9l432LaAkNYHzDaK+KUEQViKkujGli8VVSoUGMcp4eFO9BbpjqvpJ3OvWq1Ovt1x7BOCFmztiCillEYYBCBQPGn9+qEDmo+wOiARvlWtTH5OJ/oEziZeDnDgkAg/b/Yh/Z49Y4iwTpLz1LYE5MEHH3RBwwGz7Q/OmBVIv8rn1zRyY/gUmXe2tNIWT6Jpmv1QWf+ukVZSRuEYGuIXsydienrbCwxhXNDOydlgNmRBc13HFiCf0mxSH3mkWECBD7pe5mwh8PykR4G62UiJ8WqdfxdErMQH/GrlJ27Gq7Ns9gY8H7ZtSTTg+W0JSD6fXw9Ie8yOXaTFWyh+UotQ16CbCAggppltZBoJl5P35jF2It10aqW3t89OxahUxtebhvFhKaXdabwpVW8Amnq11q5dW0Gi30PKoN+fV5nmeEmxR6s3PDg4OKm0+eJq2f8iCpH0spgrja9oOrQtATFFcoCU0putb3J0PNHw01kPwT7ceUnMSMiUliaZ9qfoUZhyvpxIj23S32yMgYgEKPEh13Ef102uW+004dYSzaGJ7q3ZCf158lSoCfbjdJJWd8jlctsyuaEzdaJPjKP4Z71KoKw5o3BdWwICiIfYjj1joKfR8URtEULdO+sBtCaqzBe8EUDr+HOZXXYZQ4KHevUQf+/g9xCG4dYMwkyHpkpx8k2WZb64W+bIeoXiMFFzQx0B7onjqJFi33NwDh0iHrBuzWBaqtAO3Ozg92Ptn6oStbUX0f30MEBwWgoI0Y0GIB6rkr8FAFnvJaT7PG9kpvCda/m5pQC3IJiNmj6J+/DfUi8L4u39iL7+PSIlLQC6ATOjqXu3Upw6RRri/Zq657CquyOdYtHLNptTnag/Jknak6IvqNkAthPr5JxObiBEmp/SwzAC6ZYCUq0edLBAcdBsA52FQCDcmgrF9tKwhZOyZiM9qpCeyORv9b/fmqZ/7HRnLQpp85841qAwbQldnNx6lGGKT0kprU7tjtlId04CKzJUU1cvWmIbIpb6+Q5ZPTQM88xKpXBYuxOFhC+zbXtwMc/fQO3ZcKqlgIBKXm/bljM7QJjm8BD+fO7AEXDr3L+lXhSAfcLhzIb0FJF4cxRFUzvVrMUhrbGJ4z96+aEfFAqFx1m2daWUcrTduuwWEJkg2zRelSSmT0CT/XyHaXDXMPKo9aer1cnHthpwoTB2mBDyLb3KlKhrOZsWFJByefxswzRPn131ZxhM2BaN6Qh2yJPRpApJTX+ceZ56ZV8uQfPp/EfPG3qAAH7W72KbRzMatTcCxeXT09OubdEXLdveqxujfAekuneaM9dUQKIoihCgrycIg5/HduwnC5D/45cLx9e6GO+I8vTk813L+pphGGt6tEHUSzjgV00FpFIc+2dDmB/juvjtGQ1TZvG7veHhv8wdqkCszHe81dqjwYkXXnihSHMXQV/di2Pw7xU8n0EQVEHohyxTX21b9hHdGuVzUdeZuYFj07UxOjrKakHUTxWrAd6cDUPuT6CvD6qF66uliTdVq4XTuY9ipTh5XrU8eQ0Kuk5IsUdPNoiarcz3VSD0bTtIJLsJq+WJf5fSeCuz6M1dyGnDxar/+kxu+LK5k1spjp+MUnyTyy62FyoBSutJQDiYi/6pUBiqSvULy7L2Wkw9cSfgE6udoNlqARGxw8O3TDPbyzlk1YIpYTEWR7hDQ/PWl3AKi1+ZutGyrCN6tShbIW2Yw0QRsxqvpnVI9d97pVo1BERrHZkSn73DLlEpTb3dcdwLWJDmCkda5eVXp4Qhrp/3gUhw05sdwEEX27KHScGJ6QAGB6eI6Iusri0V4ii+TWtdXYpdbymQpocI0VPhaCwOIFTaUvGWLVsy1VJh3i66S117xgLAKTN8UjY2Xz5d+PdeCgeDr2+ahpVoeNl2AuKXCydYlvH/eEea76a1lmhwret23uIqLWkEOJMepJS3KUrCK3zf7zu/UqNdAJH+EBBtejS5mHu9MBpAhNj3oTiQdV4NqC+cr6CKuDh1mdCgmu0rUmceHDUjIJOTkwNE6oNSyu08Vg3wwgqCsGAs1KYXtdlsh04JhKU4NByZOo6vOTy8/kEi+Gy/jfU0DiNEEQ1xByHe/2gSkH6g1jIbQsfBI1HQOwBgt2p1Ynj2vR5++GEBQK09oKsYmNb4wyMzD+la+hTbcZ7cjKeqxqStL7VzI03LOkmIrJEWu+wIlnrLslBr+Oc0HYIh6BOB7z/Si8hnM9SuTfe77tAjCNwqYdk2vlUBTj4kgg0C8EtSGiwYgwaJ7fii1q2zJAE6/Uh17xQNjx5vfL1Un9N1ounudKES3WFqjWc2G5zreWx7/O9Uxv/PhR5AaFhrpGrY/Ek6qUGHcFwcTx/E1+HegyjEZ/opIFIKIE2/rbVDoPjRyovVK9QqMNGWUo6wDSqlFDHQ2tnXL5UiG4jyyy0gLBBsTKsk2ZwkyWSDc3ex8ZmalzBSmtQNqYCE4eP3BITD53pD+IMsHKHv/xQEnbO+zorYDMQR8wUy2FhndlzXjoLk7MY1/LD62SAItvZL9WEHgUBxU68W0N8D+B2ycNSocJB9vmtmP7dhuFyWO9ovG6hdpDYxwP+6ZD4ZJR6kQR8TBuEnOetmMZtuqvYj/N6P8KepgGhNh3LvwMbirklizYXm+9Urw0ScksmsWbDhCLv+EPFQVW/s0gwcSBSIp6Zdi+q2iAZ9bT9sEd5JoigqgcQ065i5B9ud/J2ooUbKgaNz5uMxHPNd7hMkJQYU4gRfJK9x3fKY5w3f5OWGz0u0Ol2ppNDtppueQAifWbNmTSkVEFRq75T9sGYnpHp7kqg7FNFpnjd8zsDAwESrBVOdHt8fADa2CgDyv1uOsxvY8qTGNYUQX46jmPtxt7pNR2C/OQHc5jgDKWkEAS5/95dVhprNprcrXqKE9rMss7cvqwvwCUZEv5GGfE0SDv2oNLFlP75MNjvyXa3pE92cIrz+/ap/l+cNfT7dINKFgzCA0q71KVfqziROzpksVI/JZIau4ZhfO2NHQz7Xdd15PWCzkeq4aS07nNow1l3Xv1Pp5Pe9PkXSgWu6huOdtTQFHFmuEtHVizRpb7u6DBR4kGHU2p8tF2p0tvDXRPvPU7F6s2Fnnyos6+ulUmkXHpMpjG+xzdvJplvjAk5iEvA2RCzOCIgGHI9j/8E4jv5luhwdw117uHKs3YcfGxvLAcFL282DiZOYPSWHBtPTaQ9rZnzXmm5erHE1GxyEDIPgET+qMKkEuyZdRHh8qxNuJ+bFzGmREqohHLYi5pEo9nNGECZ4fbU8dQt3OUOM03JhLXFad8gvxRWJSiVXZLMj35vRbvh/Mpmhy8KwdJibGf4Y612dLhLPhjMs23pCuwLC47YsI59INZPKbEj5o17uSKbJBCriG6OjG9JaiYEBc18A2F0tE8nAakXNq0Uz/FRRVN6LND2x3XfdL/D9DcPYI1sWZw0NDRW88tAJiY6fnknEremmmyiXm7y2e38+kapV/68gYLv+lmmX2/pxkh4pnaJSGd9dgrigk+gmf9awbIAgTHVGRkKwSYch95ywFusd4ZMoDMOSIvp04/paQ5bTedj5wHT3i73H3wu47lxrmmw8r4oi7nnv9KuvSydgFV1K6+JqeTJXxfEvZLw1MyUYMei1pjBAz2H6bAZeM0LQ+93M6EOzP7OoaCgTa5HGD1u2s0enCXOkFA9q98ZgpMQSc793ojM2AwtBkiTfyeWG7258JpdbcwshnBqG8feJKOSkS46RrFRwwJUbVi43UvICgnTRcJsywlo+3UpAbZMjz7LMDyDIX8Zh6eZSaSIl40aEw5l5px0ziVWrMIpucbzhK+c+16L6pFf32fhOx7ZP6zbVGhH/VtYZkALzbwwp3aLO1+WjpI/MvkadVI0b+HwrqkwfHobhqwDgFNflfuwr40ThzSHNUE1jU+HmOE5+jwKf1RFFbA/B41FKkSmNtLQhrhYPESiO6HQz7CdYSKJIc0BzN8M0dxNxtG95eswEDS/mwr5WYKK2JE4iQerCWjB5e3S9hZanp84xDOMdi9FFiWim2Qu6MXNn2TWSxu7Bu4EmfU0ms2Y7nqjZsDID/+d4g+dCIo70w/C/gKDAffB6cXp1Cr4ne+9cN2XNj6MwvCWM4vMVWIeiwB/bFnOGLw9qKjxNxmCmlaIJ6TNtx2mr3fJSg50GfrUKUshR07K+IKXcp521adk2JEn8TSc7+uP5xtzV5FdLU28yLfEJ9qZ1q8ujZJ1PzNQbCGUPIYp8h46H7cAqkx8EFYrVpe28ICefv9fzhl4Xh8EzwjC+ip0fvXY1zznFZnKHHMdOm1NqTVopdVcQBJeQ0kc7maFj3czgfxNFaxDFBXGLwGs/IaXB+9WD27ZtG/enpjYC6JfEnC60gsHrsfHTCvVakkiB/vgO/Ap1dKRicc5WUH3ce6Vko1zX9NMukFZs+YEG0jNGVZTE+7qeKxZj/FmWDdVq9ers0C6/6mRYueHd7gKAMyqVqa8nSn3Qdd19ZtcdNENj92dFlykjZ3vh0izi+k/a/UkI4CyDKIpYIMaI9K+ThH6ugW6oVuK7ZnsPibZkqhX8L9u2BrtVX3uBGucv/nHjxo1BtTz1Rsf1hgO/KeH6ikG73lDeDKMwvDuXW3Nbs8G3LSBbt27N+r79Eds0Xsm7WrcnB4ONaD8Ib/MywzN8sijE0YtRcWrp+H5BEi2YULkQMpmh6yqV8TuCQF9imtZL+Nhu5u+v15lEQRjehSmzPQwggMdtkYDlBTBChDJxBjHAIyDgr5rgfhRwt1Lmfa6bHXMQ591hqiXzItezn76cwsFIXbwIN4VhaX9S6uyVfnp0CsmZ3lH0He65uCgBISK3Wpr4rGvbKSFZuxI6H2pcsnEoCN+NiAF/Zmpq0yAAPb0do6oZ2LitVv1PZ/Kjv+90omaDM4yJ6B9Df/o3APBvhmHY8+myaXtiP7hpuhScxIbsYx7jGgCGnJ5GHBggmpoiGgrDBHabiBH3b1svKRfHX2ma5uuXqpR1IURRxPkHv0ui+IOu62SXW2B7CT4d/Wo1JBQzQcH50NYJ4penX2S7zqKFg3ddDsj4YfiBbG74R40BWTL3TI6CJklTQV4Q7A71ff9+L2u2ZXu0Qt3j9cFqqfBnRPiUaZqDcz03Qkr2gNy5fn2t73svUC5PP9eUcCkgyrRHxTJDp6Foej8CHrkY1XclgtdhFIa/2/TAQ79eaHztGemojmaDbTEnBwsHG6ZBFF7+wAMPf6AxKCLi3OLXdpt5yddNlGID4N2IuR14uRYDLzf4tSRKztRaF1KS6DrSegHf12CIHdoTdwvfnzpWov6CECLfjvdlKcB1747tPI0j0u28+4abmp0PHGfi/7I63csUol5BGpL9pdfvv//Cp3tbJwinaHBgr1s00uf9wL/S8yqvmz2ocnnyZMs0julWpWChq1SqV2dyI1d3O76FkBkY/k6lOPYKwzC/KKVMe7un6lUY3uY5hZ/14p7V6YkjkeCrhmmOdjsP/UK74+FTnJv0RGF4J6C4HRG2EukhIjxYCDzYsiyv3Wv1GzX1yo9QwoLqFaPlCcLRU65L7raxR9ofkA3oKProQ97Eq2f3naNicVQAXCSFmLc9WCvwMRn4wWZpyrdjE4O3F8jk13BmKJcKR3VGw1iAeC/ixtSGWgyqk5Mb0BBXmqa1y0pZQJ2CT4ooTu7WAKc9tGXiSC87dJ6bGfo3LzvC9FBHR4k+LomTm3vZnmAxSLmlge513eE7W12npYAAgEWEu3XjteKBCCHiKEre7rqDb9wb994uUhlI9S+e5+3DnUU7RcOFCqAvdN2htN6jn8gN7vIVpehtKE1KkvjjzCa+2PtxCj6aeJHjuo9fjTp+Q6UKw/BLsSeO5fKIvffe/h0zBgZGfh7EcFIURjetBCExuGKQSb/niZzPRUsBqTFaUK4dHXQ26sUqURwlb8jmhz84NxDDfKua9Ku73TV5oqMw+sGfHnjki4tdqO3Cyw5+JAgqx2dyo+9q9zsLIaoUDkSJ/8Ctz1YbGg6XKAo/+rt7/nTOAC5cVMfNbmKtzoujaLxbe7MXaNiPBDjjJFoILQUEwOCC/Zly3HZQq06Ecqzif8rkhz8+73cUneY67ppu6go4Yh6GYRm0fmcrI6uXYCHP5UZ55+m4JGA+aNKn2LbtdXM6Lzd4kcdR9HE3M/ymQw89tC0VIJ8fvYc0fZZtuOVCjTlSP5wksmlwcDZaC4hKdmeurHZPkHrpbimMo1dks6Np2eK8QNgTm1AEtQLXemhNn8wMrrmj1WdXMgjggNVY4Zj2ZU+SCUyiSzq1/WLSX/T9oNTPU2ShgDNHz1HATXyitbM2WgqIJtrTdtJEupbXqxX4UxxH8fn5/Og1C30BUd7djWcs7aoUhJtB6O2ydVcpon7TSLB3qZva7IVQq/0BT5jOdoRy7SCfH/09Ef28HzlvLHSsetdCCs687mWuZkWBLb1XDbQUEMnM2m00a0wNthpB9MXZgdEvtJqsWIlvBEFwT6dGG5fSEtC3M/WuSqsVHP9BxA2LSc5sBVZloij+RZwk9/RSSFgl9DzHjUgf02oM8wERruLKzsWkFs0FC4fWemsYhu/UAKcHYfA5pXScEl7XUQsOxg8rFf6w3XEvKCB33HEH04IcMrv9WjOk+VVheMPEVOX97dw8n8+Pa9BvSJLE7ySQlB5kRDe3c4+VjCCYfowm6luNPMeHoii6PUrEcwiAG8tQLxckC4lAPCVt0dch3Iz8nygK/9Ir8vJ6XlyikvhcLzv87543+HUvM/xKYYjnqSS5t6HO8aklBF6dy63d1u6QFxSQ/fd//EYivaGVEckDCMN4ShO9ccOGDW2ne2azoz+I4/gDnR63us44sZqhlNrHtu3hbpwUrZDulFE0pgH+iXXtTGboBq3U7Z3O80LgoCACHFKt7n9gq/HMBeLABGm6hplReoF6YZc2hdzO3e+6gzckKnk7r880xSnwJ2KVcJlG21hQQFSo9jUMM99KQHjiFekP53IjO3SdaoVMbuTiMAx/5NjtU1ahhrSd22qGBFrXD0O1vpvqJKa3ZLPDnHDJfwsRxUx9fi/Aa4JpngQYp3ZzPWHgNb4fMAdBN1/fDiljp2NbMdB5s/+B2zegkC/nv6UqJsGHBgZ2+WMnN1xwdCjhSZb9t/bP84GFIwiCPygl53fntgC/PA3w5jCKpttZMKmaIOCoVtdd6SCBvw+CMOjFApkNNk6TJLkikx/azg70I7omDMPf99LFyjljWtPJRJTvdL7Hxyu/ItJ/buedtwM+0aSQ5/qVydeWt21by+k7Q3nnWsuyT+G09sD3v+1mhj7czrVmY2HxJTiyVVZpWgyE9OF22BebgXc6pdSlZhskBbUm83QEUWGo6QVXAVx3+DYi/b1eqj21Ohv/14pCTr3Zzu04PDw8jYgXE/NL9ojBkjOcTdPYp1oqPLPTKWdVHAX+tFfOAz5FEJG5nv4LPeM2EvBjy7afzUmJoe//MKHw3HYi53PRVEDqDHUHLqQj106P8J4gEl/tdILmIpOTlwV+cDe/5IXAL8UwjI2Vij5ysfdcTqQLWNPmXi3WWo5YUiAQ/5zPrxub79nczNCXojD6AKe+9e6+EgnV2TMtLTqAAPxhp+yHC6FhCtiWtcHLZOwoipRf9T9VDekfms1JKzQVEKGDw6Uh1i0kILLWCPXjTNzV6katgDhUIK3erZRqydFrGAY3QTyrWdfTVQMErxdjrS92RTr510xm8PZm1+Q6Fy87/P8SlfyYVbFeIIqYQNp4VmVq6kmdXi9MKjcmiXqQd/luwNoLhwk4tZ67EDRiIHEcFwPfvz6J9Yu87NCr+fTs5vqM5iqWEKeYptW0DqBW+BRsUmQs+vRoIJNfc10cJ19u9fJqrN7yuZXKtgO6ffCVAALaxrXqi4VjO7xQP+5mRy9vda008o3yHVEUTfdCvasbyBlh4Tmt7j0XAwO7Myn6VbNrbdpBrXzC5sawxcAPbgz84Et+1b8sDIO3KaJTQMCTHW/wxOzA8Py9NDvA/H2ny9vWCjDuMAxjXbPiHZbaIKi+x82M/FsH92uJSmV8PZK42TTNjQvxL9W67VYvz+RGzm150RWKcnnrgRKtm4QQA926ezne4QfhrX5GP3cUR9tmx6yWxs4wDPvTQopF12nUO+OOoxSHdZpZ7ftTGynRt0vDGG1nDmpEGezGjr8uyXyPlc3eh7h4PrVmmH/7UuIE27abCkdacOIHxSgxvtLrtccRcgR9EV93IT25lgWMpwfF8Sf0egxLhWx2199oou9aTtrXtGOkCYNxUgAUr+9EOBhebs2Xgzh6uVLJw24mm6oo3XrUeGG7rjeqE/3KTh/CdYc2AYqvtnOaMckbR8bjKL7UzQy9zM7lftdP4WDsICCs1wshXrzQg3J+jyb944GBgfs6nZB24DzwyFVRHP9ooTQUfime5+aUFE1bx60KoPjPOAru68abw6pJrNRHMpnBrpI28/nRb4bl+Fm+X3lLtVJ5T1paPCs1oxPUTns8q1R6ZNdOvscwED8f1niZm+/kXHjHJ0cYXfydzA1v7bdgNLCDihUUi/uS1P+HCE0DhJZlURSGL/X6VObKqFYnniZAcs6M2yxQWa/ueyDRxqGLcTMvN5gAHEjcbFvWHu3Wx9S9Vg8qCg7t1kMzF5Xi1GmGKT5rWeZAEIQzCaqNhdsqYJxyDvjRm73cUEfkGUQk/fLkV91s9jS/smPXjbQCkIiSJPm3TG7kvc1I3vqBHURWi/hFjmM3FY56GsNmF6Ib+zGgBjxv5Bal1FULnyIJG2t7GEbSVTR3pYCphjTRO5RSUbuBvDRtG+k7vRIORiY/9A0VJc8Lw/gnLBSu46SBR6V0VSkVtDrlUiJBpHOJxjsKHLJ3DZW8IPD938x189c9U7HW6u3Z/OhFSykcO6hYmzZtcrSGUxcyluqdfX6KHSR8dQthyA/6gT/e7MXMZOATnZ828VnFyOVGvpLE8RlJEt/faiGmTC5MSUqY9sLoJbyBkVttN39CrNSJQRReFlSDdxkAT9VAL1RabV5IBeMxmab5hEpFntbpmNzBwT9jHJ0eR9EDruemmcgsHHEc/SJW4WleduQ/Or1mL7CdilUsTjzNlILZDo356j9SD4JhUKSil3jeyNd6MYBWKE1PvD+Tdd8R+POXpda8GibXiJyXyY9wh9NVjWKxuMZA9VnbsV7YrE6dd3c+bVDCM/mkXaoHLpcnny8Rv8kR62bqFtunYRj9xssOH4WI5U7HVi1OPE1IcbGQ0tFafWW6FH1y11137fg6vcJ2KpYh4MWOY88rHIyUFTGOthE5PaG7aQfCoI8zc0nzU6TOiYvw1lKp1LGBuNKQz+fHAOkaPsWbefHSroGIkVJx227dXiCbHb5ea33VQmog50RZtn1gpTSZ9unoFF5+5JYHN489c2yidLTjDX1oOYWDMSMgRIVhIngBP2Az1I2lX2YymQVbQvcStcIo/emF1A72oLiuu1Fi1BMyheWGTmjbguRxyIkEoE0tduhn0W8Qio+GYVht5nFKe6un7aPxzdPTD410Mx5mRuklY+ViMCMg1So9g4NzC70YpttEFG0Vu/cShO7lgR9sWUhI2PsjDfNVleJ4x/rvSgNJPdIqy5VlBMBuXQfdY2Qyg3eRpp8uZIvwu3AcZ19Tuqt+w5oREEF0WivjsG6X9J2Dai4ymcxmAvj8Qi+lXuFmSUP+V6VSOKTH62JJIUDsw5nNzXgA0r8TORqS0SUdWE2100R0bSuyCRYSwzBfUy5Pnb3UY+wlUgEhKq8loONattbiFyOouQ7WRwhDXO771cJCO2st09fcFUlfXSpNrso8rZRMDmGmuel84M3Adl2bBB3exylvCmHKH4VRVG6mZjHqRrxpSnFZpTJ+8nKMsxdIBcSvRMcx9WWrXBjkllwa097mSw3XHbwfCK9p1diSdy7btvcyBX57enrrakyJzwLgk5IFbMF0U+P6B4CzuNnOUr+LSaeyBQX8oVVNOavr3IfSENYVleL4KUs9zl6AOXFZm31hK52XkZI3EL2QiJaF+YuE+BRX4bWqZWD3qGGaj7UM6zq/NH5cLyZqqVCpTO1JRHu0ilrzaWnZzpMrJev8pRpbA+thvU9abBW1cocFURMSGDBM68qgMrliOuS2C+H7k7sD0tNbqlfc5ZQryCzrUL8y8dJ2b9BLXH/9wJ2k6cetiqoYfJKYprEGpfxqsbjt6F6Oo5+QgIdalmW24iHjf+cT3zDkO6rViaU9KREIQbftQWMhEQJzBHilX5o6tp/z12sIndDxiGKXVjsWo/7SBIC4sFKprOv1YFrh9NNRSUmfb2esNSFJbZIRQ1pXclp1q+uvBBDQoUyu3EpAGCwgpmnmQeMnOcC4pOPvsGy3Xgk6jBK/ViqMP3tJx7oICCHEC9g71M4LaZwiHHMg7S+LCy/WyU+jMG4aOJwLPklcx95TJfoSTopbxFz1HXXV9RBu9tkuWJ10XfdJEuMlfT7dxVymhW6S2zQbX/FLUx3XsS8H2AZ5Rt2Yavv+qY4vjVdUpsePaPtLPUI2u+sjRPouLpppF9xbz5Dy5Epl6jntfmc5EATTTGe0bytnyVzw85mmeWZQKSxZ6r8AZGbIjqaJP14jejBHCOjzU1NTe3R0gWUArzLvb702ti9SWmgCDMt2ynHpaQCw5IFDQPH9RKkTDMPg7mAcvFxwrEydKgxbqHKRg4iLLsPsF7TWT5BC5BoqZCcL0DAkxklywdTUpmuHhjYumiOgJRA28Ypnr2Ir2uaGdlLj9KWaumUauwPETwVY+rhaJzAkwslJEu+DIAWglsBsWKn3Vwut+fcd0UiWMyx5XSc36xUmpsqf2XU0v01pvZE78AKghUiW1mAyC5GuN1cWQiitteK8JcSoBMLoWU/BfkAq/SctgMn39q0vpnn73tUZ1We3kKYoimMC+u3g4B5ttSJYLMhX76tS+Y9CyEE2T+deT/ED1CWd3wNA+ixKEMYKVKKVLCiI2urRsZz4//Cf/fg0XR+7AAAAAElFTkSuQmCC" alt="" width="200" height="126"><b>Made by Herd Co Indy</b><span>© 2026 Herd Co Indy LLC · Greenwood / Indianapolis, Indiana</span></a></footer>
+<input type="file" id="pics" accept="image/*" multiple hidden aria-label="Choose stamp photos">
+<div id="note" role="status" hidden></div>
+
+<template id="scene"><svg class="scene" viewBox="0 0 400 300" role="img" aria-label="Handmade cards on a black display board, with a wood stamp and an ink pad">
+<defs><path id="pt" d="M0 0C-13-10-13-30 0-44 13-30 13-10 0 0z"/><pattern id="dt" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.3" fill="#fff" opacity=".7"/></pattern><pattern id="pl" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 5h24M5 0v24" stroke="#fff" stroke-width="2" opacity=".75"/><path d="M0 16h24M16 0v24" stroke="#143f30" stroke-width="6" opacity=".55"/></pattern></defs>
+<rect x="-300" y="236" width="1000" height="70" fill="#0c0d0e"/><path d="M-300 236h1000" stroke="#3a3d41" stroke-width="2"/>
+<g transform="rotate(-5 80 110)"><rect x="12" y="24" width="124" height="168" fill="#235a45"/><rect x="12" y="24" width="124" height="168" fill="url(#dt)"/><rect x="24" y="36" width="100" height="144" fill="#fffdf6"/>
+<g transform="translate(74 92)"><g fill="#3c7d5c" transform="scale(1.12)"><use href="#pt" transform="rotate(36)"/><use href="#pt" transform="rotate(108)"/><use href="#pt" transform="rotate(180)"/><use href="#pt" transform="rotate(252)"/><use href="#pt" transform="rotate(324)"/></g><g fill="#b3202c"><use href="#pt" transform="rotate(0)"/><use href="#pt" transform="rotate(60)"/><use href="#pt" transform="rotate(120)"/><use href="#pt" transform="rotate(180)"/><use href="#pt" transform="rotate(240)"/><use href="#pt" transform="rotate(300)"/></g><g fill="#d8434d" transform="scale(.62)"><use href="#pt" transform="rotate(30)"/><use href="#pt" transform="rotate(90)"/><use href="#pt" transform="rotate(150)"/><use href="#pt" transform="rotate(210)"/><use href="#pt" transform="rotate(270)"/><use href="#pt" transform="rotate(330)"/></g><circle r="5" fill="#e9b44c"/><circle cx="-6" cy="5" r="3" fill="#e9b44c"/><circle cx="6" cy="5" r="3" fill="#e9b44c"/></g>
+<text x="74" y="166" text-anchor="middle" font-family="'Oleo Script',Georgia,serif" font-weight="700" font-size="21" fill="#b3202c">joyful</text></g>
+<g transform="rotate(3 206 90)"><rect x="150" y="10" width="112" height="150" fill="#b3202c"/><rect x="150" y="10" width="112" height="150" fill="url(#pl)"/><g transform="translate(206 72)"><g fill="#fffdf6"><circle r="35"/><circle cx="34.0" cy="0.0" r="7.4"/><circle cx="31.4" cy="13.0" r="7.4"/><circle cx="24.0" cy="24.0" r="7.4"/><circle cx="13.0" cy="31.4" r="7.4"/><circle cx="0.0" cy="34.0" r="7.4"/><circle cx="-13.0" cy="31.4" r="7.4"/><circle cx="-24.0" cy="24.0" r="7.4"/><circle cx="-31.4" cy="13.0" r="7.4"/><circle cx="-34.0" cy="0.0" r="7.4"/><circle cx="-31.4" cy="-13.0" r="7.4"/><circle cx="-24.0" cy="-24.0" r="7.4"/><circle cx="-13.0" cy="-31.4" r="7.4"/><circle cx="-0.0" cy="-34.0" r="7.4"/><circle cx="13.0" cy="-31.4" r="7.4"/><circle cx="24.0" cy="-24.0" r="7.4"/><circle cx="31.4" cy="-13.0" r="7.4"/></g><circle r="31" fill="#24395c"/><g stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"><path transform="rotate(0)" d="M0 0V-24M0-14l-6-6M0-14l6-6"/><path transform="rotate(60)" d="M0 0V-24M0-14l-6-6M0-14l6-6"/><path transform="rotate(120)" d="M0 0V-24M0-14l-6-6M0-14l6-6"/><path transform="rotate(180)" d="M0 0V-24M0-14l-6-6M0-14l6-6"/><path transform="rotate(240)" d="M0 0V-24M0-14l-6-6M0-14l6-6"/><path transform="rotate(300)" d="M0 0V-24M0-14l-6-6M0-14l6-6"/></g></g><rect x="150" y="124" width="112" height="22" fill="#fffdf6"/><text x="206" y="141" text-anchor="middle" font-family="'Oleo Script',Georgia,serif" font-weight="700" font-size="17" fill="#235a45">let it snow</text></g>
+<g transform="rotate(6 330 110)"><rect x="278" y="26" width="112" height="152" fill="#c79a63"/><rect x="287" y="35" width="94" height="134" fill="#fffdf6"/><path d="M334 48l22 32h-12l20 28h-14l18 28h-68l18-28h-14l20-28h-12z" fill="#235a45"/><path d="M334 48l22 32h-12l20 28h-14l18 28h-34z" fill="#1a4735"/><rect x="329" y="136" width="10" height="13" fill="#8a5a2b"/><g fill="#e9b44c"><circle cx="334" cy="47" r="6"/><circle cx="326" cy="92" r="4"/><circle cx="345" cy="122" r="4"/></g><g fill="#d8434d"><circle cx="341" cy="74" r="4"/><circle cx="320" cy="124" r="4"/></g><path d="M287 149h94v20h-94z" fill="#dfeaf2"/></g>
+<g transform="translate(58 6)"><path d="M100 180h52c9 0 13 7 10 15l-9 21h-54l-9-21c-3-8 1-15 10-15z" fill="#e9b377"/><path d="M140 180h12c9 0 13 7 10 15l-9 21h-16z" fill="#c78743"/><rect x="76" y="214" width="100" height="38" rx="5" fill="#f3c890"/><path d="M154 214h17a5 5 0 0 1 5 5v28a5 5 0 0 1-5 5h-17z" fill="#d79a57"/><path d="M86 226h52M86 237h34" stroke="#c78743" stroke-width="3" stroke-linecap="round"/><rect x="80" y="252" width="92" height="8" fill="#ffe9b8"/><rect x="85" y="260" width="82" height="9" rx="2" fill="#b3202c"/></g>
+<g><rect x="256" y="232" width="124" height="44" rx="8" fill="#3a3d41"/><rect x="256" y="224" width="124" height="42" rx="8" fill="#fffdf6"/><rect x="266" y="231" width="104" height="26" rx="4" fill="#235a45"/><path d="M274 239h56M274 248h32" stroke="#4d8f73" stroke-width="3.5" stroke-linecap="round"/></g>
+</svg></template>
+
+<script src="config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const str=(v,n=400)=>typeof v==='string'||typeof v==='number'?String(v).replace(/\s*\u2014\s*/g,', ').trim().slice(0,n):'';
+const tidy=v=>v.split(/(?<=[.!?])\s+/).filter(x=>{const n=x.match(/\b\d{1,3}\b/g)||[];return!(/\b(but|only|yet|however)\b/i.test(x)&&n.length>1&&new Set(n).size===1)}).join(' ');
+const num=v=>v===null||v===''||v===undefined||!Number.isFinite(Number(v))||Number(v)<=0?0:Number(v);
+const usd=n=>'$'+(n<1?'1':Math.round(n).toLocaleString('en-US'));
+const cents=n=>'$'+(Number.isInteger(n)?n:n.toFixed(2));
+const range=t=>usd(t.low)===usd(t.high)?usd(t.high):usd(t.low)+' to '+usd(t.high);
+const one=(v,o,d)=>Object.hasOwn(o,v)?v:d;
+/* Backend: a Google Sheet that also holds the Claude key. See apps-script/stamps/Code.gs */
+const API=window.STAMPS_API||'',PK_='stampfinder-pass';
+let PASS='';try{PASS=localStorage.getItem(PK_)||''}catch{}
+async function call(o,signal){
+  if(!API)throw{code:'not_set_up'};
+  let r;const t=AbortSignal.timeout(o.a==='ask'?190000:40000);
+  try{r=await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({pass:PASS,...o}),signal:signal&&AbortSignal.any?AbortSignal.any([signal,t]):t})).json()}
+  catch{throw{code:signal?.aborted?'cancelled':navigator.onLine===false?'offline':'slow'}}
+  if(r.error){if(r.error==='wrong_passcode'&&o.pass===undefined)signOut();throw{code:r.error}}
+  return r;
+}
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+const sampleP=Promise.resolve({limits:async()=>({images:{maxCount:4},webSearch:!!API}),json:async(prompt,o={})=>(await call({a:'ask',kind:o.images?'photo':'lookup',prompt,search:o.webSearch?o.searches||3:0,images:o.images?await Promise.all(o.images.map(b64)):undefined},o.signal)).v});
+let docs=new Map(),snap=null;
+const refresh=async()=>{const r=await call({a:'list'});docs=new Map(r.items.map(t=>[t.id,t]));snap?.({docs:[...docs].map(([id,d])=>({id,data:()=>d}))})};
+const dbP=Promise.resolve({doc:p=>({set:d=>call({a:'save',item:d}),delete:()=>call({a:'del',id:p.split('/')[1]})}),collection:()=>({onSnapshot(ok,no){snap=ok;if(PASS)refresh().catch(no)}})}),assetsP=Promise.resolve(null);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PASS&&snap&&!pending.size&&S.view!=='busy')refresh().catch(()=>{})});
+const LS='stampfinder-web1';
+let S={view:PASS?'home':'gate',id:null,ids:[],err:''},sets=new Map(),local=new Map(),pending=new Map(),shots=[],urls=new Map(),ctl=null,tick=null,loaded=false,noteT=0,queue=Promise.resolve();
+try{for(const t of JSON.parse(localStorage.getItem(LS)||'[]'))local.set(t.id,t)}catch{}
+for(const [k,v] of local)sets.set(k,v);
+
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify([...local.values()]));return true}catch{return false}};
+function say(m){$('note').textContent=m;$('note').hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>$('note').hidden=true,6000)}
+function save(t){
+  t=JSON.parse(JSON.stringify(t));sets.set(t.id,t);pending.set(t.id,t);
+  queue=queue.then(async()=>{
+    const db=await dbP;
+    try{if(!db)throw 0;await db.doc('stamps/'+t.id).set(t);if(local.delete(t.id))saveLocal()}
+    catch{local.set(t.id,t);if(!saveLocal())say('This item could not be saved. Write down its value before you close the page.');else if(db)say('Saved on this phone. It will finish saving when you’re back online.')}
+    if(pending.get(t.id)===t)pending.delete(t.id);
+  });
+}
+function remove(id){
+  const t=sets.get(id);sets.delete(id);pending.delete(id);local.delete(id);saveLocal();
+  queue=queue.then(async()=>{const db=await dbP;try{await db?.doc('stamps/'+id).delete();
+    if(t?.photo&&![...sets.values()].some(x=>x.photo===t.photo))await(await assetsP)?.delete(t.photo)}catch{say('That item could not be removed. Try again in a minute.')}});
+}
+const pic=t=>urls.get(t.id)||(t.photo?'/_blob/'+encodeURIComponent(t.photo):t.thumb||'');
+const done=t=>!!t.on,searched=t=>t.web===true||t.src?.length>0;let CAN=false;
+/* Rough first year from the item number, used only when nothing better is known */
+const YEARS=[[120000,2010],[131000,2013],[138000,2015],[140000,2016],[146000,2018],[151000,2020],[159000,2022],[161000,2023],[165000,2025],[167000,2026]];
+const about=t=>{const n=+String(t.item||'').replace(/\D/g,'');if(n<120000||n>180000)return'';let i=YEARS.length-1;while(YEARS[i][0]>n)i--;const a=YEARS[i][1],b=YEARS[i+1]?YEARS[i+1][1]:a;return b-a>1?`About ${a} to ${b}`:'About '+a};
+
+/* Where to sell: plain rules, so the advice stays steady */
+const route=t=>t.likely>=15?'single':'lot';
+const ROUTES={
+ single:{name:'Sell it by itself',steps:['Lay out every piece and take one clear photo. Add one of the label, and close-ups of any wear.','Open eBay, tap Selling, then List an item.','Copy the title and description below into the listing.','Start near the likely price and turn on offers.','Have the buyer pay shipping. Weigh it first, because wood stamps, punches, and paper are heavy.']},
+ lot:{name:'Sell it in a group',steps:['Set it aside with your other lower-priced things.','Group 5 to 10 that go together. Match stamps by theme, and paper, ink, or ribbon by color.','Take one photo of the whole group, then one of each item.','Name every item in the description. Buyers search by name.','Sell heavy things, such as wood stamps and paper, nearby on Facebook Marketplace when you can. Shipping eats up the money.']}
+};
+const TYPES={stamps:'Stamps',dies:'Dies',punch:'Punch',folder:'Embossing folders',paper:'Paper and cardstock',ribbon:'Ribbon and trim',embellishment:'Embellishments',ink:'Ink pads and refills',markers:'Markers and Blends',adhesive:'Adhesives',tool:'Tools and machines',bundle:'Bundle or kit',other:'Something else'};
+const COND={unused:1,good:1,stained:1,worn:1},ALL={yes:1,no:1,unsure:1},CASE={yes:1,plain:1,no:1};
+const NS='I’m not sure',PK=['Do you have the package?',{yes:'Yes, with the label',plain:'Yes, but no label',no:'No package'}],PC=['Are all the pieces there?',{yes:'Yes, all of them',no:'No, some are missing',unsure:NS}];
+const ASKS={
+ stamps:{cond:['What shape are the stamps in?',{unused:'Never used',good:'Used and clean',stained:'Stained, but stamps well',worn:'Cracked, sticky, or damaged'}],all:['Are all the stamps there?',{yes:'Yes, all of them',no:'No, some are missing',unsure:NS}],box:['Do you have the case?',{yes:'Yes, with the label',plain:'A case, but no label',no:'No case'}]},
+ metal:{cond:['What shape is it in?',{unused:'Never used',good:'Used, works well',stained:'Marked or scratched, still works',worn:'Bent, dull, rusty, or broken'}],all:PC,box:PK},
+ supply:{cond:['What shape is it in?',{unused:'New, never opened',good:'Opened, still good',stained:'Faded, creased, or running low',worn:'Dried out or damaged'}],all:['How much is left?',{yes:'All of it',no:'Some of it is gone',unsure:NS}],box:PK},
+ kit:{cond:['What shape is it in?',{unused:'New, never opened',good:'Used, in good shape',stained:'Some wear',worn:'Damaged'}],all:PC,box:PK}};
+const GROUP={stamps:'stamps',dies:'metal',punch:'metal',tool:'metal',folder:'metal',bundle:'kit',other:'kit'},kind=t=>Object.hasOwn(TYPES,t.type)?t.type:'stamps',Q=t=>ASKS[GROUP[kind(t)]||'supply'],pick=(t,k)=>Q(t)[k][1][t[k]];
+const MOUNT={wood:'Wood blocks',cling:'Red rubber, no wood',photopolymer:'Clear, see-through',other:'I’m not sure'};
+const STAT={current:'Still for sale in the store',retired:'Retired. The store no longer sells it.',unknown:'Not sure if it’s still in the store'};
+const sold=t=>'https://www.ebay.com/sch/i.html?_nkw='+encodeURIComponent(t.search||'Stampin Up '+t.name)+'&LH_Sold=1&LH_Complete=1';
+const fbq=t=>encodeURIComponent('Stampin Up '+t.name);
+const market=t=>'https://www.facebook.com/marketplace/search/?query='+fbq(t),posts=t=>'https://www.facebook.com/search/posts/?q='+fbq(t),mercari=t=>'https://www.mercari.com/search/?keyword='+fbq(t),vinted=t=>'https://www.vinted.com/catalog?search_text='+fbq(t),GROUPS='https://www.facebook.com/search/groups/?q='+encodeURIComponent('Stampin Up buy sell trade');
+const pair=(a,b)=>{const n=[num(a),num(b)].filter(Boolean).sort((x,y)=>x-y);return n.length?[n[0],n[n.length-1]]:null};
+const span=(p,none)=>Array.isArray(p)?range({low:p[0],high:p[1]}):none;
+const shop=t=>'https://www.stampinup.com/search/'+encodeURIComponent(t.name);
+/* Bundles: stamps, dies, and punches that were sold together */
+const BK=['stamps','dies','punch','folder','bundle'],stale=t=>done(t)&&(!searched(t)||BK.includes(kind(t))&&t.bundle===undefined);
+/* Skip lookups that would cost more than they tell you. force means the person asked anyway. */
+const supply=t=>!GROUP[kind(t)],skip=t=>t.force||searched(t)?'':supply(t)&&(t.cond!=='unused'||t.all==='no')?'lot':t.sure==='low'&&!t.item&&!t.typed?'photo':'';
+const need=t=>!t.sold&&(!done(t)||stale(t))&&!skip(t),MAX=10;
+const key=v=>str(v).toLowerCase().replace(/stampin.? up!?|\(english\)/g,'').replace(/\b(photopolymer|cling|clear|wood|mount|stamps?|sets?|dies?|punch(es)?|the)\b/g,'').replace(/[^a-z0-9]/g,'');
+const family=(k)=>k==='tool'?'punch':k,same=(i,t)=>i.item&&i.item===t.item||key(i.name).length>3&&key(i.name)===key(t.name)&&family(i.type)===family(kind(t));
+function bundleCard(t){
+  if(!BK.includes(kind(t)))return'';const b=t.bundle,own=kind(t)==='bundle';
+  if(b===undefined||!b&&!searched(t))return`<div class="card"><h2>Is it part of a bundle?</h2><p>Not checked yet.${CAN?'':' This gets filled in when it’s looked up.'}</p>${CAN&&searched(t)?'<button data-a="look">Check now</button>':''}</div>`;
+  if(!b)return own?'':'<div class="card"><h2>Not part of a bundle</h2><p>I didn’t find a bundle that includes this one. Sell it without waiting for a match.</p></div>';
+  const live=[...sets.values()].filter(x=>!x.sold&&x.id!==t.id),its=b.items.map(i=>({...i,me:!own&&same(i,t),hit:live.find(x=>same(i,x))})),rest=its.filter(i=>!i.me),all=rest.length&&rest.every(i=>i.hit);
+  return`<div class="card"><h2>${own?'What’s in this bundle':'Part of a bundle'}</h2><p><b>${esc(b.name)}</b>${b.item?', item '+esc(b.item):''}${b.price?'. Sold for '+cents(b.price)+' new.':''}</p><p>${own?'It came with:':'It was sold with:'}</p><dl>${rest.map(i=>`<div><dt>${esc(i.name)}${i.type!=='other'?'<br><span class="soft">'+esc(TYPES[i.type])+'</span>':''}</dt><dd>${own?'':i.hit?'On your list':'Not on your list'}</dd></div>`).join('')}</dl>
+  ${own?'':`<p>${all?'<b>You have the whole bundle.</b> Sell it together. Buyers look for matching sets.':'Look for the rest before you sell. A matching set is easier to sell than one piece.'}</p>`}
+  ${rest.filter(i=>i.hit).map(i=>`<button data-a="open" data-id="${esc(i.hit.id)}">See ${esc(i.hit.name)}</button>`).join('')}</div>`;
+}
+const sub=t=>[kind(t)!=='stamps'?TYPES[kind(t)]:t.mount!=='other'?MOUNT[t.mount]:'Stamps',t.count>1?t.count+(kind(t)==='stamps'?' stamps':' pieces'):'',t.item?'Item '+t.item:''].filter(Boolean).join(', ');
+
+const back='<button class="back" data-a="home">Back to start</button>';
+const err=()=>S.err?`<div class="warn"><p>${esc(S.err)}</p></div>`:'';
+const hero=t=>pic(t)?`<img class="hero" src="${esc(pic(t))}" alt="Your item">`:'';
+const V={
+gate(){return $('scene').innerHTML+`<h1 tabindex="-1">Stamp finder</h1><p>Type the passcode you were given. You only do this once on this phone.</p>${err()}<form id="gf"><label for="code">Passcode</label><input type="text" id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="go">Open</button></form>`},
+home(){
+  const a=[...sets.values()].filter(t=>!t.sold),v=a.filter(t=>t.high&&searched(t));
+  return $('scene').innerHTML+`<h1 tabindex="-1">What’s it worth?</h1><p>Take a picture of anything from Stampin’ Up! See its value, its history, and where to sell it.</p>
+  <button class="go" data-a="pics">Take a picture</button>
+  <button data-a="type">Type the name instead</button>
+  ${sets.size?`<button data-a="list">My list (${sets.size})${v.length?'<br>Worth about '+usd(v.reduce((s,t)=>s+t.low,0))+' to '+usd(v.reduce((s,t)=>s+t.high,0)):''}</button>`:''}
+  <div class="card"><h2>For the best match</h2><ul><li>Show the label. It has the name and item number.</li><li>No label? For stamps, show the pictures and words. For dies and punches, show the shape. For paper, show the pattern or color name.</li><li>You can put up to 12 items in one picture if the names are easy to read.</li></ul><p><b>Works with:</b> stamps, dies, punches, embossing folders, paper, ribbon, embellishments, ink, markers, Blends, adhesives, tools, bundles, and kits.</p></div>
+  <p>This app isn’t made by Stampin’ Up!</p>`},
+photo(){
+  return back+`<h1 tabindex="-1">${shots.length>1?'Good pictures':'Got it'}</h1><div class="shots">${shots.map((s,i)=>`<img src="${s.url}" alt="Your photo ${i+1}">`).join('')}</div>${err()}
+  <button class="go" data-a="identify">Tell me what it is</button>
+  ${shots.length<4?'<button data-a="pics">Add another picture</button>':''}<button data-a="fresh">Start over</button>
+  <p>A close picture helps me check for stains, wear, and missing pieces.</p>`},
+type(){return back+`<h1 tabindex="-1">Type the name</h1>${err()}<form id="tf"><label for="tname">The name or item number on the label</label><input type="text" id="tname" autocomplete="off" value="${esc(S.draft||'')}"><button class="go">Next</button></form>`},
+busy(){return`<h1 tabindex="-1">${esc(S.title)}</h1><div class="bar"><i></i></div><p id="step" role="status">${esc(S.steps[0])}</p><p>This can take a minute.</p><button data-a="stop">Stop</button>`},
+pick(){const a=S.ids.map(i=>sets.get(i)).filter(Boolean),n=CAN?a.filter(need).length:0;return back+`<h1 tabindex="-1">I see ${S.ids.length} items</h1><p>They’re saved to your list. Tap one to check it.${CAN?'':' Remove any you don’t want to sell.'}</p><div class="card">${a.map(row).join('')}</div>${n?`<button class="go" data-a="all">Look up ${Math.min(n,MAX)} online</button>`:''}<button data-a="list">See my whole list</button>`},
+ask(){
+  const t=sets.get(S.id),r=(n,l,o,v)=>`<fieldset><legend>${l}</legend>${Object.entries(o).map(([k,x])=>`<label class="opt"><input type="radio" name="${n}" id="${n}-${k}" value="${k}" ${k===v?'checked':''}><span>${x}</span></label>`).join('')}</fieldset>`;
+  return back+hero(t)+`<h1 tabindex="-1">${esc(t.name)}</h1><p>${esc(sub(t))}</p>
+  ${t.sure==='low'?'<div class="warn"><p>I’m not certain about this one. If the name looks wrong, tap “That’s not it” below.</p></div>':''}${err()}
+  <div class="card">${t.clue?`<p>${esc(tidy(t.clue))}</p>`:''}${t.saw?`<p><b>Condition I can see:</b> ${esc(t.saw)}</p>`:''}<p><b>Check these answers. Fix any that are wrong.</b></p>
+  <fieldset><legend><label for="type">What is it?</label></legend><select id="type">${Object.entries(TYPES).map(([k,l])=>`<option value="${k}" ${k===kind(t)?'selected':''}>${l}</option>`).join('')}</select></fieldset>
+  ${['cond','all','box'].map(k=>r(k,...Q(t)[k],t[k])).join('')}${kind(t)==='stamps'?r('mount','What kind are they?',MOUNT,t.mount):''}
+  <button class="go" data-a="price">${CAN&&!skip(t)?'Find the value':'Save it'}</button></div><button data-a="wrong">That’s not it</button>`},
+wrong(){return back+`<h1 tabindex="-1">What is it?</h1><p>Type the right name if you know it. Or take a closer picture of the label.</p>${err()}<form id="wf"><label for="wname">Name</label><input type="text" id="wname" autocomplete="off" value="${esc(S.draft||'')}"><button class="go">Use this name</button></form><button data-a="retake">Take a closer picture</button>`},
+wait(t){
+  const k=skip(t),m={lot:['Sell this in a lot','Opened or used supplies bring very little by themselves, so I didn’t spend a search on it. Put it with your other '+TYPES[kind(t)].toLowerCase()+' and sell them together. Try a local Facebook group first, since shipping costs add up.'],photo:['I need a better look','I can’t tell which product this is. Take a closer picture of the label, or type its name.'],'':CAN?['Ready to look up','This finds the price, the history, and any bundle.']:['Saved. Prices are coming.','This page isn’t set up yet, so prices can’t be looked up.']}[k];
+  return back+hero(t)+`<h1 tabindex="-1">${esc(t.name)}</h1><p>${esc(sub(t))}${t.sold?'. Marked as sold.':''}</p>${err()}
+  <div class="card"><h2>${m[0]}</h2><p>${esc(m[1])}</p>${k===''&&!CAN?'<p><b>Don’t sell it until then.</b></p>':''}${k?'<button data-a="force">Look it up anyway</button>':CAN?'<button class="go" data-a="look">Look it up online</button>':''}</div>
+  ${k==='photo'?'<button class="go" data-a="wrong">Fix the name or picture</button>':''}<button ${CAN&&!k||k==='photo'?'':'class="go" '}data-a="next">Do another one</button><button data-a="list">My list</button><button data-a="redo">Change my answers</button><button data-a="sold">${t.sold?'Not sold after all':'I sold this one'}</button><button data-a="del">Remove from my list</button>`},
+set(){
+  const t=sets.get(S.id);if(!done(t)||!searched(t))return V.wait(t);
+  const k=route(t),R=ROUTES[k],net=t.likely-t.likely*.136-(t.likely>10?.4:.3),un=searched(t)?'Not found':'Not checked yet';
+  const facts=[['Original price',t.orig?cents(t.orig):un],['Store price now',t.status==='current'?(t.now?cents(t.now):'See the store'):t.status==='retired'?'Not sold':un],['First catalog',t.cat||un],['First release',t.first||about(t)||un],...(t.status==='retired'?[['Retired',t.ret||un]]:[])];
+  return back+hero(t)+`<h1 tabindex="-1">${esc(t.name)}</h1><p>${esc(sub(t))}${t.sold?'. Marked as sold.':''}</p>${err()}
+  ${t.fix?`<div class="warn"><p>${esc(t.fix)}</p></div>`:''}
+  <div class="card"><h2>What yours is worth</h2>${t.high?`<p class="price">${range(t)}</p><p><b>Most likely about ${usd(t.likely)}.</b> ${esc(t.why)}</p>
+  <h3>What you’d keep from ${usd(t.likely)}</h3><dl>${[['Facebook, picked up',t.likely],['Vinted',t.likely],['Mercari',t.likely*.9],['eBay',net]].map(([n,v])=>`<div><dt>${n}</dt><dd>${usd(Math.max(1,v))}</dd></div>`).join('')}</dl><p class="soft">After selling fees, when the buyer pays shipping. Fees also apply to shipping on eBay and Mercari. Checked December 2026.</p>`:`<p><b>I couldn’t find a fair price.</b> ${esc(t.why)}</p>`}
+  <h3>Prices I found</h3><dl><div><dt>eBay</dt><dd>${span(t.ebay,searched(t)&&'ebay' in t?'No listing found':'Not checked yet')}</dd></div><div><dt>Facebook Marketplace</dt><dd>${span(t.fb,searched(t)&&'fb' in t?'No listing found':'Not checked yet')}</dd></div><div><dt>Mercari</dt><dd>${span(t.mer,searched(t)&&'mer' in t?'No listing found':'Not checked yet')}</dd></div><div><dt>Vinted</dt><dd>${span(t.vin,searched(t)&&'vin' in t?'No listing found':'Not checked yet')}</dd></div></dl>
+  ${t.fbnote?`<p>${esc(t.fbnote)}</p>`:''}
+  <p><b>See for yourself</b></p>
+  <a class="btn" href="${esc(sold(t))}" target="_blank" rel="noopener">eBay sold prices</a>
+  <a class="btn" href="${esc(market(t))}" target="_blank" rel="noopener">Facebook Marketplace</a>
+  <a class="btn" href="${esc(posts(t))}" target="_blank" rel="noopener">Facebook group posts</a>
+  <a class="btn" href="${esc(mercari(t))}" target="_blank" rel="noopener">Mercari</a>
+  <a class="btn" href="${esc(vinted(t))}" target="_blank" rel="noopener">Vinted</a>
+  <p class="soft">I can’t see inside Facebook groups. Sign in to Facebook, then tap “Facebook group posts” to look for it.</p>
+  <p class="soft">${t.src?.length?'This is an estimate from prices online. ':'This is a rough guess. Live prices were not checked. '}Most of these are asking prices, which run high. eBay’s sold prices show what buyers paid.</p></div>
+  ${bundleCard(t)}
+  <div class="card"><h2>Store and history</h2><p class="status">${STAT[t.status]}</p><dl>${facts.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+  ${t.hist?`<p>${esc(t.hist)}</p>`:''}${!t.first&&about(t)?'<p class="soft">The release year is a rough guess from the item number.</p>':''}${t.proof||!searched(t)?'':'<p class="soft">I didn’t find a page that confirms this history. Treat it as a best guess.</p>'}
+  <a class="btn" href="${esc(shop(t))}" target="_blank" rel="noopener">Check the Stampin’ Up! store</a><p class="soft">Look for the exact name. The store’s search also shows things that don’t match.</p>
+  <p><a href="https://dostampingwithdawn.com/stampin-up-catalogs-past-and-present/" target="_blank" rel="noopener">Look through past catalogs</a></p></div>
+  ${t.high?`<div class="card"><h2>${R.name}</h2>${k==='lot'?'<p>By itself, fees and shipping eat up most of the money.</p>':''}<ol>${R.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>
+  <div class="card"><h2>Where to sell</h2><ul><li><b>eBay:</b> the most buyers, and best for things worth $15 or more.</li><li><b>Mercari:</b> lots of Stampin’ Up! already sells here. It takes 10%, less than eBay.</li><li><b>Vinted:</b> no selling fee, so it suits lower-priced things. It’s newer in the US, so there are fewer buyers and prices run low.${['tool','dies'].includes(kind(t))?' It bans sharp items such as scissors and knives.':''}</li><li><b>Facebook stamping groups:</b> no eBay fee, and buyers know the product names. Read each group’s rules before you post. <a href="${GROUPS}" target="_blank" rel="noopener">Find Stampin’ Up! selling groups</a></li><li><b>Facebook Marketplace:</b> best for wood stamps, machines, and big lots. The buyer picks up, so nothing to ship.</li><li><b>Splitcoaststampers:</b> a stamping forum with a buy, sell, and trade board.</li></ul>
+  ${t.status==='current'?'<p><b>Are you a Stampin’ Up! demonstrator?</b> Their rules have barred demonstrators from selling current products online. Check your agreement first. Retired ones have been allowed.</p>':''}</div>`:''}
+  ${t.title?`<div class="card"><h2>Your listing, ready to copy</h2><p><b>Title</b></p><div class="box">${esc(t.title)}</div><button data-a="copyt">Copy the title</button><p><b>Description</b></p><div class="box">${esc(t.desc)}</div><button data-a="copyd">Copy the description</button></div>`:''}
+  ${t.src?.length?`<div class="card"><h2>Where this came from</h2>${t.src.map(s=>`<p><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a></p>`).join('')}<p class="soft">Checked ${esc(t.on)}</p></div>`:''}
+  <button class="go" data-a="next">Do another one</button><button data-a="list">My list</button><button data-a="redo">Change my answers or check again</button><button data-a="sold">${t.sold?'Not sold after all':'I sold this one'}</button><button data-a="del">Remove from my list</button>`},
+del(){return`<h1 tabindex="-1">Remove this?</h1><p>${esc(sets.get(S.id)?.name)} will be taken off your list for good.</p><button class="go" data-a="keep">No, keep it</button><button data-a="delyes">Yes, remove it</button>`},
+list(){
+  const all=[...sets.values()].sort((a,b)=>(b.high||0)-(a.high||0)),live=all.filter(t=>!t.sold),v=live.filter(t=>t.high&&searched(t)),o=v.filter(t=>t.orig),q=live.filter(need),fresh=live.filter(t=>!searched(t)),by=k=>fresh.filter(t=>skip(t)===k);
+  const g=[['Waiting for prices',by('')],['Needs a better picture',by('photo')],['Opened supplies, sell as a lot',by('lot')],['Sell by itself',v.filter(t=>route(t)==='single')],['Sell in groups',v.filter(t=>route(t)==='lot').sort((a,b)=>grp(a).localeCompare(grp(b)))],['No price found',live.filter(t=>searched(t)&&!t.high)],['Sold',all.filter(t=>t.sold)]];
+  return back+`<h1 tabindex="-1">My list</h1>${err()}${v.length?`<div class="card"><p>Worth about</p><p class="price">${usd(v.reduce((s,t)=>s+t.low,0))} to ${usd(v.reduce((s,t)=>s+t.high,0))}</p>${o.length?`<p>${o.length===v.length?'They':o.length+' of them'} cost about ${usd(o.reduce((s,t)=>s+t.orig,0))} new.</p>`:''}<p class="soft">Before fees and shipping, for ${v.length} ${v.length===1?'item':'items'} with a price.</p></div>`:''}
+  ${q.length&&CAN?`<button class="go" data-a="all">Look up ${q.length===1?'1 item':Math.min(q.length,MAX)+' items'} online</button>${q.length>MAX?`<p>${q.length} are waiting. I do ${MAX} at a time to keep the cost down.</p>`:''}`:''}
+  ${q.length&&!CAN?`<div class="card"><h2>${q.length} waiting for prices</h2><p>This page isn’t set up yet, so prices can’t be looked up.</p></div>`:''}
+  ${all.length?g.filter(x=>x[1].length).map(([n,a])=>`<div class="card"><h2>${n} (${a.length})</h2>${a.map(row).join('')}</div>`).join(''):'<p>Nothing here yet. Take a picture to get going.</p>'}
+  <button ${q.length&&CAN?'':'class="go" '}data-a="next">Do another one</button>${all.length?'<button data-a="copylist">Copy my list</button>':''}`}
+};
+const grp=t=>kind(t)==='stamps'?'Stamps'+(t.theme?', '+t.theme:''):TYPES[kind(t)];
+function row(t){const p=pic(t);return`<button class="row" data-a="open" data-id="${esc(t.id)}">${p?`<img src="${esc(p)}" alt="" loading="lazy">`:'<span class="noimg"></span>'}<span><b>${esc(t.name)}</b>${searched(t)?(t.high?range(t):'No price found'):{lot:'Sell in a lot',photo:'Needs a better picture','':'Waiting for a price'}[skip(t)]}<br>${esc(grp(t))}${t.status==='current'?', still in the store':''}</span></button>`}
+function draw(focus){
+  if(['ask','set','del','wrong'].includes(S.view)&&!sets.has(S.id)){if(!loaded)return;S.view='home'}
+  app.innerHTML=V[S.view]();
+  if(focus){scrollTo(0,0);app.querySelector('h1')?.focus({preventScroll:true})}
+}
+function go(view,x={}){clearInterval(tick);S={...S,err:'',draft:'',...x,view};draw(true)}
+
+async function shrink(file,max,q){
+  const url=URL.createObjectURL(file);
+  try{const i=new Image();i.src=url;await i.decode();const k=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+    return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('blob')),'image/jpeg',q))}
+  finally{URL.revokeObjectURL(url)}
+}
+const dataURL=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+$('pics').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';let bad=0;
+  for(const f of files){if(shots.length>=4){say('Four pictures is the most I can use at once.');break}try{const b=await shrink(f,1400,.82);shots.push({b,url:URL.createObjectURL(b)})}catch{bad++}}
+  if(shots.length)go('photo',{err:bad?'One picture would not open. Try taking it again.':''});else if(bad)say('That picture would not open. Try taking it again.');
+};
+const clearShots=()=>{shots=[]};
+
+const WHY={credits:'The lookup money ran out. Tell the person who gave you this link, so they can add more.',key:'The price lookup isn’t set up right. Tell the person who gave you this link.',not_set_up:'This page isn’t set up yet.',busy:'Claude is busy right now. Wait a minute, then try again.',day_cap:'That’s the most I can do in one day. Try again tomorrow.',slow:'That took too long. Please try again.',offline:'You’re not online. Check your internet, then try again.',unclear:'I got a mixed-up answer. Please try again.',bad_picture:'That picture did not work. Try a new one.',images_unavailable:'Pictures are not working here. Go back to start and type the name instead.',wrong_passcode:'That passcode isn’t right. Try again.',locked:'Too many wrong tries. Wait 15 minutes, then try again.'};
+async function ask(title,steps,prompt,opt,from=S.view){
+  ctl=new AbortController();const me=ctl,draft=S.draft;
+  go('busy',{title,steps});let n=0;tick=setInterval(()=>{n=Math.min(n+1,steps.length-1);const e=$('step');if(e)e.textContent=steps[n]},12000);
+  try{const s=await sampleP;if(me.signal.aborted)throw{code:'cancelled'};if(!s)throw{code:'none'};
+    const lim=await s.limits().catch(()=>({}));
+    if(opt.images){if(!lim.images)throw{code:'images_unavailable'};opt.images=opt.images.slice(0,lim.images.maxCount||4)}
+    if(opt.webSearch&&!lim.webSearch)delete opt.webSearch;
+    const v=await s.json(prompt,{...opt,signal:me.signal});if(me.signal.aborted)throw{code:'cancelled'};return{v,web:!!opt.webSearch}}
+  catch(e){if(ctl===me)go(from,{draft,err:me.signal.aborted||e?.code==='cancelled'?'':WHY[e?.code]||'Something went wrong. Please try again.'});return null}
+  finally{if(ctl===me)clearInterval(tick)}
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const PLAIN='Write for a stamper who has never priced a collection. Short, plain sentences. No em dashes, no semicolons.';
+const FIELDS='"type":"'+Object.keys(TYPES).join('|')+'","name":"exact product name as printed in the catalog, with color if it has one","item":"item number if you can read it, else empty","look":"for stamps the pictures and exact words, otherwise the shape, pattern, color, and size, in one line","count":8,"mount":"wood|cling|photopolymer|other","sure":"high|medium|low","clue":"one short sentence on how you know. Add a second only if something needs checking"';
+const build=(x,base={})=>({id:uid(),made:Date.now(),cond:'good',all:'unsure',box:'plain',...base,type:one(x.type,TYPES,base.type||'stamps'),name:str(x.name,120),item:str(x.item,20),look:str(x.look),count:Math.min(200,Math.round(num(x.count))),mount:one(x.mount,MOUNT,base.mount||'other'),sure:['high','medium','low'].includes(x.sure)?x.sure:'low',clue:tidy(str(x.clue))});
+async function identify(){
+  const r=await ask('Looking at your picture',['Reading the labels.','Checking the pictures and words.','Looking for stains and wear.','Almost there.'],
+`You are an expert in Stampin' Up! products from the 1990s on: stamp sets, dies, punches, embossing folders, cardstock and Designer Series Paper, ribbon and trim, embellishments, ink pads and refills, Stampin' Write markers and Stampin' Blends, adhesives, tools and machines, bundles, and kits.
+The images are photos taken by one person of craft supplies they own. Several photos may show the same item. Do not list an item twice.
+Skip background things: anything cut off at the edge, blurred, or partly hidden that has no readable name.
+Identify each distinct item, up to 12. Read the label first. If there is no label, use what you can see: pictures and words on stamps, shapes of dies and punches, patterns and colors of paper and ribbon. If many small items of one type are shown, such as ink pads, list them as one item with the color names in look and the number in count.
+Be honest about doubt. Never make up a product name. Count carefully. Mention a stamp count only when two different numbers disagree, and never point out numbers that match. If you cannot match it to a real product, use a short plain description as the name, set sure to low, and say so in clue. If it looks like another brand, name that brand.
+Judge condition only from what the photo shows: ink stains (common and mostly harmless), cracked or yellowed rubber, sticky or cloudy photopolymer, peeling from wood, missing pieces, faded or torn labels, bent or rusty dies, faded or creased paper, opened packs, dry ink or markers. A sealed package means unused. If the photo does not show the item closely, say that in saw.
+${PLAIN}
+Reply with only JSON:
+{"sets":[{${FIELDS},"condition":"unused|good|stained|worn","saw":"one sentence on the condition you can see","complete":"yes|no|unsure","case":"yes|plain|no"}]}
+condition: unused means new or sealed, good means used and in good shape, stained means visible wear, worn means damaged or dried out. complete: yes if all pieces are there, or for paper, ribbon, and other supplies, if none is used up. case: yes means the original case or package with its label, plain means no label. If there is nothing to identify in the photos reply {"sets":[]}.`,{images:shots.map(s=>s.b)});
+  if(!r)return;
+  const found=(Array.isArray(r.v?.sets)?r.v.sets:[]).slice(0,12).filter(x=>x&&str(x.name));
+  if(!found.length)return go('photo',{err:'I could not spot anything to price. Move closer, add light, and try again.'});
+  let photo='',thumb='';const first=shots[0];
+  const made=found.map(x=>{const t={...build(x),cond:one(x.condition,COND,'good'),all:one(x.complete,ALL,'unsure'),box:one(x.case,CASE,'plain'),saw:str(x.saw)};urls.set(t.id,first.url);sets.set(t.id,t);pending.set(t.id,t);return t});
+  go(made.length>1?'pick':'ask',{id:made[0].id,ids:made.map(t=>t.id)});
+  clearShots();
+  try{const small=await shrink(first.b,700,.8);const [db,as]=await Promise.all([dbP,assetsP]);if(db&&as)photo=(await as.upload(small)).id}catch{}
+  if(!photo)try{thumb=await dataURL(await shrink(first.b,300,.62))}catch{}
+  for(const m of made){const t=sets.get(m.id);if(t)save({...t,...(photo?{photo}:{}),...(thumb?{thumb}:{})})}
+}
+function readAnswers(){
+  const t={...sets.get(S.id)};t.type=$('type')?.value||kind(t);for(const n of['cond','all','box','mount'])t[n]=app.querySelector(`[name=${n}]:checked`)?.value||t[n];return t;
+}
+function toBundle(b){
+  const items=(Array.isArray(b?.items)?b.items:[]).filter(i=>i&&str(i.name)).slice(0,20).map(i=>({name:str(i.name,120),item:str(i.item,20),type:one(i.type,TYPES,'other')}));
+  return b&&str(b.name)&&items.length?{name:str(b.name,120),item:str(b.item,20),price:num(b.price),items}:null;
+}
+/* What the list already knows: the same product, or a bundle this belongs to */
+function known(t){
+  const twin=[...sets.values()].filter(x=>x.id!==t.id&&searched(x)&&same({name:t.name,item:t.item,type:kind(t)},x)).sort((a,b)=>Date.parse(b.on)-Date.parse(a.on))[0];
+  const kin=[...sets.values()].find(x=>x.id!==t.id&&x.bundle?.items?.some(i=>same(i,t))),src=t.proof&&t.cat&&t.bundle!==undefined?t:twin?.proof&&twin.cat&&twin.bundle!==undefined?twin:null;
+  return{twin,src,bundle:kin?.bundle||null,item:kin?.bundle.items.find(i=>same(i,t))?.item||''};
+}
+const HIST=['status','now','cat','first','orig','ret','hist','proof','bundle'],PRICE=['low','likely','high','why','ebay','fb','mer','vin','fbnote','theme','search','title','desc'];
+const copyOf=(a,k)=>Object.fromEntries(k.filter(n=>a[n]!==undefined).map(n=>[n,a[n]]));
+async function lookup(t,title,from){
+  const k=known(t);if(!t.item&&(k.item||k.twin?.item))t={...t,item:k.item||k.twin.item};
+  /* Same product, same shape, checked in the last 30 days: copy it, no search */
+  if(!searched(t)&&k.twin&&k.src===k.twin&&k.twin.high&&['cond','all','box'].every(n=>k.twin[n]===t[n])&&Date.now()-Date.parse(k.twin.on)<2592e6){save({...t,...copyOf(k.twin,[...HIST,...PRICE]),fix:'',src:k.twin.src,web:true,on:k.twin.on});return true}
+  const hist=!k.src,bun=hist&&!k.bundle&&BK.includes(kind(t)),n=hist?3:1;
+  const r=await ask(title,[...(hist?['Checking the store and old catalogs.']:[]),'Checking what it sells for.','Writing your listing.','Almost there.'],
+`Research a Stampin' Up! product for resale in the United States. Today is ${new Date().toDateString()}.
+Item: ${JSON.stringify({name:t.name,type:TYPES[kind(t)],mount:kind(t)==='stamps'?MOUNT[t.mount]:undefined,number:t.item||undefined,looks:t.look||undefined,pieces:t.count||undefined,name_is:t.sure==='high'?'certain':'a guess'})}
+${['cond','all','box'].map(q=>Q(t)[q][0]+' '+pick(t,q)+'.').join(' ')}${t.saw?' Photo: '+t.saw:''}${k.src?.status==='current'&&k.src.now?' New in the store for $'+k.src.now+'.':''}
+Do at most ${n} web ${n===1?'search':'searches'}. ${hist?`First: "Stampin Up", the name, ${t.item?'the number':'and the type'}${bun?', and "bundle"':''}. Second: "Stampin Up", the name, and "eBay Mercari used". Use the third only if the first catalog is still unknown.`:'Search "Stampin Up", the name, and "eBay Mercari used".'} Stop as soon as you have enough.
+${hist?`History rules:
+- status current only if a page shows this exact item for sale by Stampin' Up! now. retired if a retiring list or a retired listing says so. A similar name is not a match.
+- first_catalog is the earliest one, such as "2019 Holiday Catalog", "2018-2019 Annual Catalog", or "January 2026 Online Exclusives". first_release is when it went on sale. Annual catalogs started July 1 through 2013, about June 1 from 2014 to 2020, and early May from 2021.
+- original_price is the US price then. Null if it was free with an order.
+${bun?`- bundle: the stamp set, dies, punch, or folder sold together under one bundle name. List every item in it, this one too.${kind(t)==='bundle'?' This item is a bundle, so list what came in it.':''} Null if not found. Never guess.\n`:''}- history_confirmed true only if a page you found gives the catalog or date.
+${t.sure==='high'?'':'- better_name and item_number: the real ones if you find them.\n'}`:''}Price rules:
+- Fill a site's low and high only from listings of this exact item. Otherwise null.
+- Always give low, likely, and high if you can. Sold prices count most, asking prices run high. With no exact listing, use similar Stampin' Up! items and say so in why.
+- Most used retired stamp sets bring $5 to $20. Damage and missing pieces cut value a lot. An item still in the store is worth less than its store price.
+Use null or "" for anything unknown. ${PLAIN} The listing must state wear and missing pieces, and claim only what is given here. Do not mention searching.
+Reply with only JSON:
+{${hist?`"status":"current|retired|unknown","store_price":null,"first_catalog":"","first_release":"month day year, or month year","original_price":null,"retired":"month year","history":"one sentence","history_confirmed":false,${bun?`"bundle":{"name":"","item":"","price":null,"items":[{"name":"","item":"","type":"${Object.keys(TYPES).join('|')}"}]},`:''}${t.sure==='high'?'':'"better_name":"","item_number":"",'}`:''}"ebay_low":null,"ebay_high":null,"mercari_low":null,"mercari_high":null,"vinted_low":null,"vinted_high":null,"facebook_low":null,"facebook_high":null,"low":null,"likely":null,"high":null,"why":"one sentence",${kind(t)==='stamps'?'"theme":"Christmas|Birthday|Flowers|Sympathy|Thank you|Fall and Halloween|Animals|Words|Backgrounds|Kids|Other",':''}"title":"eBay title, 80 characters at most","description":"3 short sentences","sources":[{"title":"","url":"https://..."}]}
+sources: up to 4 pages you found and used.`,{webSearch:true,searches:n},from);
+  if(!r)return false;
+  const x=r.v||{},v=[x.low,x.likely,x.high].map(num),ok=v.every(Boolean),src=r.web&&Array.isArray(x.sources)?x.sources.filter(z=>/^https:\/\//.test(z?.url)).slice(0,4).map(z=>({title:str(z.title,140),url:String(z.url).slice(0,600)})):[];
+  if(!src.length){go(from,{err:'The web search didn’t find anything for this one. Check the name, or add its item number, then try again.'});return false}
+  const status=one(x.status,STAT,'unknown'),better=str(x.better_name,120),cur=sets.get(t.id)||t,rename=t.sure!=='high'&&better&&better.toLowerCase()!==t.name.toLowerCase();
+  const [lo,mid,hi]=ok?[...v].sort((a,b)=>a-b):[0,0,0];
+  save({...cur,item:t.item||str(x.item_number,20),...(rename?{name:better}:{}),fix:rename?`I first called this “${t.name}”. After looking it up, I think it’s “${better}”. Make sure that matches yours.`:'',
+    ...(k.src?copyOf(k.src,HIST):{status,now:status==='current'?num(x.store_price):0,cat:str(x.first_catalog,90),first:str(x.first_release,40),orig:num(x.original_price),ret:status==='retired'?str(x.retired,40):'',hist:str(x.history,500),proof:x.history_confirmed===true,bundle:k.bundle||toBundle(x.bundle)}),
+    low:lo,likely:mid,high:hi,why:str(x.why),ebay:pair(x.ebay_low,x.ebay_high),fb:pair(x.facebook_low,x.facebook_high),mer:pair(x.mercari_low,x.mercari_high),vin:pair(x.vinted_low,x.vinted_high),fbnote:'',
+    web:true,theme:str(x.theme,30)||cur.theme||'',search:'',title:str(x.title,80),desc:str(x.description,1200),src:k.src?[...src,...(k.src.src||[])].slice(0,6):src,on:new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})});
+  return true;
+}
+async function price(){const t={...readAnswers(),ok:true};save(t);await canP;if(!CAN||skip(t)||await lookup(t,'Finding the value','ask'))go('set',{id:t.id})}
+async function all(){
+  const ids=(S.view==='pick'?S.ids.map(i=>sets.get(i)):[...sets.values()]).filter(t=>t&&need(t)).slice(0,MAX).map(t=>t.id);let miss=0;
+  for(const [i,id] of ids.entries()){const t=sets.get(id);if(!t||!need(t))continue;const ok=await lookup(t,ids.length>1?`Item ${i+1} of ${ids.length}: ${t.name}`:t.name,'list');if(!ok){if(/didn’t find anything/.test(S.err)){miss++;continue}return}}
+  go('list');say(miss?`Done. ${miss} could not be found. Check the ${miss===1?'name':'names'}.`:'All done. Tap one to see the details.');
+}
+/* Typing a name costs nothing: it is saved as typed, and the lookup fixes the details */
+const WORDS=[['bundle',/bundle|kit\b/i],['folder',/emboss.*folder|folder/i],['punch',/punch/i],['dies',/\bdies?\b|framelits|thinlits/i],['paper',/paper|cardstock|dsp\b/i],['ribbon',/ribbon|trim|twine/i],['markers',/blends|marker/i],['ink',/\bink|refill|reinker/i],['adhesive',/adhesive|glue|dimensionals|tape/i],['embellishment',/rhinestone|pearl|gem|sequin|embellish/i],['tool',/trimmer|scissor|machine|tool|block/i]];
+function byName(name,old){
+  name=name.trim().slice(0,120);if(!name)return say('Type a name first.');
+  const b=old?sets.get(old):null,no=(name.match(/\b\d{5,6}\b/)||[''])[0],words=name.replace(no,'').replace(/^[\s,#-]+|[\s,#-]+$/g,'');
+  const t={...(b?copyOf(b,['mount','saw','photo','thumb','made','count','look']):{mount:'other',made:Date.now(),count:0,look:''}),id:b?.id||uid(),type:WORDS.find(w=>w[1].test(name))?.[0]||(b?kind(b):'stamps'),cond:b?.cond||'good',all:b?.all||'unsure',box:b?.box||'plain',item:no,name:words||'Item '+no,sure:'medium',clue:'',typed:true};
+  save(t);go('ask',{id:t.id});
+}
+async function copy(s,m){try{await navigator.clipboard.writeText(s);say(m)}catch{say('Copy did not work. Press and hold the words to copy them.')}}
+
+const A={
+  home(){clearShots();go('home')},pics(){$('pics').click()},fresh(){clearShots();go('home')},next(){clearShots();go('home')},
+  type(){go('type')},identify,price,all,list(){go('list')},stop(){ctl?.abort()},
+  open(b){const t=sets.get(b.dataset.id);go(searched(t)||t.ok?'set':'ask',{id:t.id})},
+  wrong(){go('wrong')},redo(){go('ask')},async look(){const t=sets.get(S.id);if(await lookup(t,'Looking it up online','set'))go('set',{id:t.id})},keep(){go('set')},force(){const t={...sets.get(S.id),force:true};save(t);if(CAN)A.look();else{draw(true);say('Added to the lookup list.')}},del(){go('del')},
+  retake(){const id=S.id;remove(id);clearShots();$('pics').click();go('home')},
+  delyes(){remove(S.id);go('list');say('Removed.')},
+  sold(){const t=sets.get(S.id);save({...t,sold:!t.sold});draw();say(t.sold?'Back on your list.':'Nice work. Marked as sold.')},
+  copyt(){copy(sets.get(S.id).title,'Title copied. Now paste it into your listing.')},copyd(){copy(sets.get(S.id).desc,'Description copied. Now paste it into your listing.')},
+  copylist(){copy([...sets.values()].map(t=>[t.name,t.high&&searched(t)?'worth '+range(t):'no price yet',t.orig?'was '+cents(t.orig)+' new':'',t.cat||'',t.bundle?'part of '+t.bundle.name:'',t.status==='retired'?'retired':t.status==='current'?'still in the store':'',t.sold?'sold':''].filter(Boolean).join(', ')).join('\n'),'List copied.')}
+};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b)});
+function signOut(){PASS='';try{localStorage.removeItem(PK_)}catch{}if(S.view!=='gate')go('gate')}
+async function enter(code){
+  code=code.trim();if(!code)return;const b=app.querySelector('#gf .go');b.disabled=true;b.textContent='Checking';
+  try{await call({a:'list',pass:code})}catch(e){return go('gate',{err:WHY[e.code]||'Something went wrong. Please try again.'})}
+  PASS=code;try{localStorage.setItem(PK_,code)}catch{}go('home');refresh().catch(()=>say('Your saved list did not load. Close this page and open it again.'));
+}
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='gf')enter($('code').value);else if(e.target.id==='tf')byName($('tname').value);else byName($('wname').value,S.id)});
+app.addEventListener('input',e=>{if(e.target.type==='text')S.draft=e.target.value});
+app.addEventListener('change',e=>{if(S.view==='ask'&&sets.has(S.id)){sets.set(S.id,readAnswers());if(e.target.id==='type'){draw();$('type').focus()}if(pending.has(S.id))pending.set(S.id,sets.get(S.id))}});
+app.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
+
+draw();
+const canP=sampleP.then(async x=>{CAN=!!(x&&(await x.limits().catch(()=>null))?.webSearch);if(CAN&&['home','list','set','pick'].includes(S.view))draw()});
+dbP.then(db=>{
+  if(!db){loaded=true;return}
+  db.collection('stamps').onSnapshot(s=>{
+    const keep=['ask','wrong','busy'].includes(S.view)&&sets.get(S.id),m=new Map();
+    for(const d of s.docs){const t=d.data();if(t&&typeof t.name==='string')m.set(d.id,{...t,id:d.id})}
+    for(const x of[local,pending])for(const[k,v]of x)m.set(k,v);
+    if(keep)m.set(keep.id,keep);
+    sets=m;loaded=true;for(const t of [...local.values()])if(!pending.has(t.id))save(t);if(['home','list'].includes(S.view))draw();
+  },()=>{loaded=true;say('Your saved list did not load. Close this page and open it again.')});
+});
+}
+</script>
+</body>
+</html>
